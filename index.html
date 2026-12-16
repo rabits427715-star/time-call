@@ -2909,8 +2909,8 @@ function pxLoop(now){PM.raf=requestAnimationFrame(pxLoop);const dt=Math.min(.05,
     if(o.road)roadTreePush(L,o,wx,wy,p,now);
     else if((o.k==='tree'||o.k==='pine'||o.canopy||o.k==='deco'&&['pine','wtree','fruit'].includes(o.img))&&(S.chopped||[]).includes(o.id)){L.push({y:wy,img:PX.stump,x:wx})}
     else if(o.k==='tree')L.push({y:wy,img:PX.tree[(o.v+(o.x%5===0?2:0))%PX.tree.length],x:wx,sh:1});else if(o.k==='pine')L.push({y:wy,img:PX.pine,x:wx,sh:1});
-    else if(o.k==='house')L.push({y:wy,img:(PX.houses||[PX.house])[o.v||0],x:wx});else if(o.k==='deco'){if(o.stamp!=null&&(o.stamp>=S.act||o.img==='mail'))return;const im=PXI(o.img);if(im)L.push({y:wy-(o.flat?TS*3:0),img:im,x:wx+(o.dx||0)+(o.jx||0)})}else if(o.k==='hall')L.push({y:wy,img:PX.hall,x:wx});
-    else if(o.k==='sign'){if(o.hab<S.act)L.push({y:wy,img:PXI('mail')||PX.sign,x:wx})}else L.push({y:wy,img:o.k==='bush'&&PX.bushes?PX.bushes[(o.x+o.y)%4]:o.k==='rock'&&PX.rocks?PX.rocks[(o.x*3+o.y)%3]:PX[o.k],x:wx})});
+    else if(o.k==='house')L.push({y:wy,img:(PX.houses||[PX.house])[o.v||0],x:wx});else if(o.k==='deco'){if(o.stamp!=null&&o.stamp>=S.act)return;const im=PXI(o.img);if(im)L.push({y:wy-(o.flat?TS*3:0),img:im,x:wx+(o.dx||0)+(o.jx||0)})}else if(o.k==='hall')L.push({y:wy,img:PX.hall,x:wx});
+    else if(o.k==='sign'){if(o.hab<S.act)L.push({y:wy,img:PX.sign,x:wx})}else L.push({y:wy,img:o.k==='bush'&&PX.bushes?PX.bushes[(o.x+o.y)%4]:o.k==='rock'&&PX.rocks?PX.rocks[(o.x*3+o.y)%3]:PX[o.k],x:wx})});
   (S.planted||[]).forEach(q=>{const wx=q.x*TS+TS/2,wy=(q.y+1)*TS;if(vis(wx,wy))L.push({y:wy,img:q.cut?PX.stump:q.grown?PX.tree[0]:PX.sap,x:wx,sh:q.grown&&!q.cut})});
   (S.hot||[]).forEach(h=>{if(h.sp>=S.act||h.fixed)return;const wx=h.x*TS+TS/2,wy=(h.y+1)*TS;if(!vis(wx,wy))return;const kn=known(h);
     L.push({y:wy-6,x:wx,img:h.act==='clean'?(trash18(h.x,h.y)||PX.trash):h.act==='trap'?PX.burrow:h.act==='axe'?(PX.snare||PX.fence):(bare18(h.x,h.y)?NOIMG18:PX.scar),hot:h,kn})});
@@ -3327,14 +3327,16 @@ function genMap(){const seed=S.ci*7919+S.py;const r=rng(seed);
   add({k:'deco',img:'fountain',x:T.x,y:T.y,blkMe:1});blk[T.y][T.x]=true;
   // 道具（依位置）
   const prop=(img,x,y,b)=>{if(!inb(x,y)||blk[y][x]||g[y][x]==='w'||g[y][x]==='F'||g[y][x]==='X')return;add({k:'deco',img,x,y});if(b!==false)blk[y][x]=true};
-  [[T.x-3,T.y-4,'lantern'],[T.x+3,T.y-4,'lantern'],[T.x-4,T.y+3,'lantern'],[T.x+4,T.y+3,'lantern'],[T.x+5,T.y-1,'stall'],[T.x-6,T.y-1,'board'],[T.x+6,T.y+2,'cart'],[T.x-6,T.y+2,'well'],
-   [T.x+2,T.y-5,'pot2'],[T.x-2,T.y-5,'pot1'],[T.x+9,T.y+3,'mail'],[T.x-5,T.y-3,'bench'],[T.x+4,T.y+5,'barrel'],[T.x-4,T.y+5,'crate'],[T.x-1,T.y+6,'fire'],[T.x+8,T.y,'hive']].forEach(([x,y,k])=>prop(k,x,y));
+  [[T.x-3,T.y-4,'lantern'],[T.x+4,T.y+3,'lantern'],[T.x+5,T.y-1,'stall'],[T.x-6,T.y-1,'board'],[T.x+6,T.y+2,'cart'],[T.x-6,T.y+2,'well'],
+   [T.x-5,T.y-3,'bench'],[T.x+8,T.y,'hive']].forEach(([x,y,k])=>prop(k,x,y));
+  // 房子門口的小花盆
+  objs.filter(o=>o.k==='house').forEach((h,i)=>{const x=h.x+(i%2?2:-2),y=h.y+1;if(inb(x,y)&&!blk[y][x]&&g[y][x][0]==='g')prop(i%2?'pot2':'pot1',x,y)});
   // 路燈沿主幹道
-  roads.filter(rd=>rd.kind==='R').forEach((rd,ri)=>{crSpline(rd.pts,.25).forEach(([px,py],k)=>{if(k%40!==20)return;const side=(k/40|0)%2?1:-1;const x=Math.round(px+side*2.2),y=Math.round(py+(ri%2?side*2.2:0));prop('lantern',x,y)})});
+  roads.filter(rd=>rd.kind==='R').forEach((rd,ri)=>{crSpline(rd.pts,.25).forEach(([px,py],k)=>{if(k%70!==35)return;const side=(k/70|0)%2?1:-1;const x=Math.round(px+side*2.2),y=Math.round(py+(ri%2?side*2.2:0));prop('lantern',x,y)})});
   // 農地：稻草人、乾草、柵欄
   farms.forEach(([fx,fy,fw,fh])=>{prop('scare',fx+fw-2,fy-1);prop('hay',fx-1,fy+1);for(let x=fx;x<fx+fw;x+=2)prop('fenceB',x,fy+fh,true)});
   // 伐木區
-  for(let i=0;i<14;i++){const x=31+(r()*9|0),y=48+(r()*6|0);if(inb(x,y)&&g[y][x][0]==='g'&&!blk[y][x])prop(r()<.6?'stump':r()<.5?'log':'wood',x,y)}
+  for(let i=0;i<5;i++){const x=31+(r()*9|0),y=48+(r()*6|0);if(inb(x,y)&&g[y][x][0]==='g'&&!blk[y][x])prop(r()<.6?'stump':r()<.5?'log':'wood',x,y)}
   // 湖邊碼頭
   for(let x=20;x>4;x--){const y=46;if(g[y][x]==='w'&&g[y][x+1]!=='w'){add({k:'deco',img:'dock',x,y,flat:1});break}}
   // 棲地地標
@@ -6007,7 +6009,7 @@ function anchors19(){const A=[];(PM.stamps||[]).forEach(q=>q&&A.push({x:q.x,y:q.
 let SPR19='';
 function spread19(){if(!S||S.phase!=='year'||!PM||!PM.objs)return;
   // 郵筒：離開棲地的告示牌（只做一次）
-  if(PM.mail19!==PM){PM.mail19=PM;const A=anchors19();PM.objs.forEach(o=>{if(o.k!=='deco'||o.img!=='mail')return;if(o.stamp!=null){if(PM.blk[o.y])PM.blk[o.y][o.x]=false;return}if(!A.some(a=>Math.hypot(a.x-o.x,a.y-o.y)<5))return;
+  if(PM.mail19!==PM){PM.mail19=PM;const A=anchors19();PM.objs.forEach(o=>{if(o.k!=='deco'||o.img!=='mail')return;if(o.stamp!=null)return;if(!A.some(a=>Math.hypot(a.x-o.x,a.y-o.y)<5))return;
       const taken=A.concat(PM.objs.filter(q=>q!==o&&q.k==='deco'&&q.img==='mail'));const n=spot19(o,taken,5.5,9);if(n){PM.blk[o.y][o.x]=false;o.x=n.x;o.y=n.y;PM.blk[n.y][n.x]=true}})}
   const key=S.year+'|'+S.half+'|'+((S.hot||[]).length)+'|'+((S.gifts||[]).length)+'|'+((S.opps||[]).length)+'|'+((S.trash||[]).length);if(SPR19===key)return;SPR19=key;
   const taken=anchors19();const mv=(o,min)=>{if(!o||o.x==null)return;if(taken.some(t=>t!==o&&Math.hypot(t.x-o.x,t.y-o.y)<min)){const n=spot19(o,taken,min,9);if(n){o.x=n.x;o.y=n.y}}taken.push(o)};
@@ -6196,6 +6198,15 @@ let EG25=null;
 {const _dg=drawGround;drawGround=function(x,cam,era){if(S&&S.phase==='restored'&&era==='p'&&A25.endGround){if(!EG25){EG25=new Image();EG25.src=A25.endGround}
     if(EG25.complete&&EG25.naturalWidth){const k=EG25.naturalWidth/(MW*TS);x.save();x.imageSmoothingEnabled=false;x.drawImage(EG25,cam.x*k,cam.y*k,PVW*k,PVH*k,0,0,PVW,PVH);x.restore();return}}
   return _dg.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=`
+.sl15Hd{left:0!important;width:100%!important;top:18.6%!important;height:7.4%!important;display:block!important}
+.sl15Hd span{position:absolute;top:0;height:100%;display:flex!important;align-items:center;justify-content:center;font-size:24px!important;font-weight:900;color:#1F3A5A!important;text-shadow:0 0 3px #F1EAD2,0 0 2px #F1EAD2!important;background:none!important;box-shadow:none!important;padding:0!important}
+.sl15Hd span:nth-child(1){left:20%;width:12%}.sl15Hd span:nth-child(2){left:34%;width:14.5%}.sl15Hd span:nth-child(3){left:53.3%;width:12%}
+.sl15In{text-shadow:0 0 3px #F1EAD2,0 0 2px #F1EAD2}
+.sl15R{align-items:center!important;justify-content:center!important}`;document.head.appendChild(st)}
+{const _sd=showDraw;showDraw=function(){const r=_sd.apply(this,arguments);try{document.querySelectorAll('.sl15In b').forEach(b=>{const n=b.textContent.length;if(n>5)b.style.fontSize=Math.max(18,Math.round(34*5/n))+'px'})}catch(e){}return r}}
+/* 未來：房子旁的菜園變成荒廢的土 */
+{const _df=DECOF;DECOF=function(n){if(['cabbage','carrot','corn','wheat'].includes(n)&&ART3&&ART3.soil&&ART3.soil.width)return ART3.soil;return _df.apply(this,arguments)}}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
