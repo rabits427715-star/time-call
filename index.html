@@ -6017,7 +6017,7 @@ function spread19(){if(!S||S.phase!=='year'||!PM||!PM.objs)return;
   const taken=anchors19();const mv=(o,min)=>{if(!o||o.x==null)return;if(taken.some(t=>t!==o&&Math.hypot(t.x-o.x,t.y-o.y)<min)){const n=spot19(o,taken,min,9);if(n){o.x=n.x;o.y=n.y}}taken.push(o)};
   // 未來線索點只在每年一開始（未來端）調整，之後就不動，才能和筆記本對得上
   (S.hot||[]).forEach(h=>taken.push(h));
-  (S.opps||[]).forEach(o=>{if(o.k==='patrol'||o.done){return}mv(o,4)});
+  (S.opps||[]).forEach(o=>{if(o.x!=null)taken.push(o)});
   (S.gifts||[]).forEach(g=>{if(!g.got)mv(g,3.2)});(S.trash||[]).forEach(t=>{if(!t.got)mv(t,2.8)})}
 setInterval(()=>{try{spread19()}catch(e){}},400);
 
