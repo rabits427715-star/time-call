@@ -4559,7 +4559,7 @@ function pplPages(era){pplInit();const row=k=>{const t=tr(k),m=S.mem[k];const pe
 /* ---------- 2036：五十年前留下的紙條 ---------- */
 function futNpcs(){pplInit();if(!FM.npcs||FM.npcs.y!==S.year||FM.npcs.n!==JSON.stringify(S.mem)){const T=PM.town,list=[];let P=null;try{P=oppPlaces()}catch(e){}
     const free=(x,y)=>{for(let d=0;d<12;d++)for(const [dx,dy] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,d]]){const X=x+dx,Y=y+dy;if(X<1||Y<2||X>=MW-1||Y>=MH-1||PM.blk[Y][X]||!reachOK(X,Y))continue;{const c=PM.g[Y][X];if(c==='R'||c==='d'||c==='p'||c==='b'||c==='w'||c==='X')continue;let rd=0;for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const cc=PM.g[Y+b2]&&PM.g[Y+b2][X+a];if(cc==='R'||cc==='d'||cc==='p')rd++}if(rd>=3)continue;if(PM.objs.some(o=>o.x===X&&o.y===Y))continue}
-      if([FM.booth,FM.angel].some(q=>q&&Math.hypot(q.x-X,q.y-Y)<3.2)||list.some(o=>Math.hypot(o.x-X,o.y-Y)<2))continue;return{x:X,y:Y}}return{x,y}};
+      if([FM.booth,FM.angel].some(q=>q&&Math.hypot(q.x-X,q.y-Y)<3.2)||list.some(o=>Math.hypot(o.x-X,o.y-Y)<3))continue;if((PM.posts||[]).concat(PM.stamps||[]).some(q=>q&&Math.hypot(q.x-X,q.y-Y)<2.6)||(S.hot||[]).some(h=>Math.hypot(h.x-X,h.y-Y)<2.6)||(PM.hallPos&&Math.hypot(PM.hallPos.x-X,PM.hallPos.y-Y)<3)||(typeof introPos==='function'&&(()=>{try{const q=introPos();return q&&Math.hypot(q.x-X,q.y-Y)<2.6}catch(e){return false}})()))continue;return{x:X,y:Y}}return{x,y}};
     PKEY.forEach((k,i)=>{const m=S.mem[k];if(m.pos+m.neg>0){const q=free(T.x-4+i*4,T.y+4);list.push({k:'note',who:k,x:q.x,y:q.y})}});
     if(P){['farmer','fisher'].forEach(k=>{const m=S.mem[k],q=k==='farmer'?P.farm:P.dock;if(q&&(m.persuaded||m.failed||m.pos+m.neg>0)){const z=free(q.x+1,q.y);list.push({k:'note',who:k,x:z.x,y:z.y})}})}
     FM.npcs={y:S.year,n:JSON.stringify(S.mem),list}}return FM.npcs.list}
@@ -4575,7 +4575,7 @@ function noteText(k){const m=S.mem[k],t=tr(k),FY=curFY(),PY=curPY();const good=t
   if(k==='vet')return [good?'那年你抱來的動物，後來在圍欄裡活了很久。謝謝你。——獸醫':bad?'診所關了。那年沒有人幫忙。':'獸醫小屋的門上，貼著一張褪色的看診時間表。',null];
   if(k==='farmer')return [m.persuaded?`我後來一輩子都種有機的。溪裡的魚，在 ${PY+5} 年左右回來了。`:m.failed?'那個年輕人跟我說的話，我當時沒聽……現在溪裡什麼都沒有了。':'田早就荒了。',null];
   return [m.persuaded?'那年休漁之後，湖裡的魚群慢慢回來了。我孫子也釣到過大魚。——老漁夫':m.failed?'我那時候不肯休漁。後來湖裡的魚，一年比一年少。':'碼頭邊的木樁上，刻著一個名字。',null]}
-function futNpcPrompt(p){const ip=introPrompt(p)||glowPrompt();if(ip)return ip;const o=futNpcs().find(o=>Math.hypot(o.x*TS+TS/2-p.x,(o.y+.6)*TS-p.y)<TS*1.4);if(!o)return null;
+function futNpcPrompt(p){const ip0=introPrompt(p);if(ip0)return ip0;const o=futNpcs().slice().sort((a,b)=>Math.hypot(a.x*TS+TS/2-p.x,(a.y+.6)*TS-p.y)-Math.hypot(b.x*TS+TS/2-p.x,(b.y+.6)*TS-p.y)).find(o=>Math.hypot(o.x*TS+TS/2-p.x,(o.y+.6)*TS-p.y)<TS*1.4);if(!o)return glowPrompt();
   return {t:`E：讀 50 年前${PPL[o.who].n}留下的紙條`,go:()=>{S.noteRead=S.noteRead||{};const first=S.noteRead[o.who]!==S.year;S.noteRead[o.who]=S.year;const [tx,perk]=noteText(o.who);
     let extra='';if(first&&perk==='seed'){S.seeds=(S.seeds||0)+1;extra='<div class="nPerk">種子 +1</div>'}
     if(first&&perk&&perk.sp!=null&&!S.ev[perk.sp][perk.ei].f){act({t:'probe',sp:perk.sp,i:perk.ei});extra='<div class="nPerk">找到線索！手帳「病灶」已記下</div>'}
@@ -6338,6 +6338,50 @@ setInterval(()=>{try{if(!S||S.phase==='year'||S.phase==='lobby')document.body.cl
 .trv13 .tvLeg{top:auto!important;bottom:8px!important;left:12px!important}
 .trv13 .tvPin{z-index:4}
 .trv13 .tvLeg{bottom:-38px!important}`;document.head.appendChild(st)}
+
+/* ===== 萬獸之王：90 預警＋100 最後機會 ===== */
+{const st=document.createElement('style');st.textContent=`
+body.kingRed27 #game::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:40;box-shadow:inset 0 0 180px 50px rgba(190,28,28,.55);animation:kr27 1.4s ease-in-out infinite alternate}
+@keyframes kr27{from{opacity:.55}to{opacity:1}}`;document.head.appendChild(st)}
+setInterval(()=>{try{const on=!!(S&&S.phase==='year'&&S.gauge>=90);document.body.classList.toggle('kingRed27',on);
+  if(on&&!S.king90){S.king90=1;whenFree(()=>kingCut(['……介入值已經到 90 了。','我聞得到這座山在發抖。人類的手，伸得太深了。','<b>再往上一點，我就會醒過來。</b>'],'我會小心'))}}catch(e){}},400);
+{const _eg=endGame;endGame=function(kind){
+  if(kind==='king'&&S&&S.gauge>=100&&!S.kingLast&&S.phase!=='end'){S.kingLast=1;S.king90=1;S.gauge=95;(S.yearLog=S.yearLog||[]).push({t:'萬獸之王的最後警告（介入值壓回 95）',g:-5});
+    sfx('thud');whenFree(()=>kingCut(['——夠了。','我本來今天就要收走整座山。','但我給你最後一次機會。<b>介入值再碰到 100，就沒有下次了。</b>'],'最後一次機會'));lastSig='';try{onState(null)}catch(e){}return}
+  return _eg.apply(this,arguments)}}
+
+/* ===== 好感滿可以結婚（手帳裡的五個人都可以） ===== */
+const MARRY_LINE27={guide:['你又來問山上的事了？……不，這次不一樣。','好。我嫁……我答應你。以後換我每年在廣場等你。'],
+  vendor:['欸？你是認真的？……我還以為你只是來買種子的。','好啦！以後最好的種子，都留給自己家的人。'],
+  vet:['我照顧了那麼多動物，第一次有人說要照顧我。','……好。以後受傷的動物，我們一起救。'],
+  farmer:['我這個人很固執，田裡的事你也不懂。','……不過你說的話，我都有聽進去。好，就你了。'],
+  fisher:['湖上的風很大，跟著我可不輕鬆。','可是你是少數肯聽我們說話的人。好，以後一起守著這片湖。']};
+function canMarry27(k){try{return !S.spouse&&tr(k)>=5&&vuN()>=1}catch(e){return false}}
+function marryHint27(k){try{return !S.spouse&&tr(k)>=5&&vuN()<1}catch(e){return false}}
+function marry27(k){S.spouse=k;S.spouseY0=S.year;try{emote(k,'love')}catch(e){}sfx('sparkle');UI.oppM=null;lastSig='';onState(null);
+  const L=MARRY_LINE27[k];const el=f15Open(`<div class="mar27"><img class="mPt" src="${portrait(k,'love')}"><div class="mBox"><div class="mWho">${PPL[k].n}</div><p>「${L[0]}」</p><p>「${L[1]}」</p>
+    <div class="mBig">💍 你和${PPL[k].n}結婚了！</div><small>之後每年回到 ${curPY()} 年代時，${PPL[k].n}都會幫你準備一點東西；好結局也會多一段。</small><button class="key mOk">太好了 ▶</button></div></div>`,'pro');
+  el.querySelector('.mOk').onclick=()=>f15Close();f15Focus('.mOk')}
+{const st=document.createElement('style');st.textContent=`
+.tOpt.mar27b{background:#FFE3EA!important;color:#B0304E!important;border-color:#B0304E!important;font-weight:900}
+.tOpt.mar27b:disabled{opacity:.6}
+.mar27{display:flex;align-items:center;gap:30px;padding:30px 40px;max-width:980px;margin:auto;background:#FFF6E8;border:6px solid #B0304E;box-shadow:10px 12px 0 rgba(0,0,0,.35)}
+.mar27 .mPt{width:200px;height:200px;image-rendering:pixelated;background:#FFE3EA;border:4px solid #B0304E}
+.mar27 .mWho{font-size:22px;color:#B0304E;font-weight:900}.mar27 p{font-size:22px;margin:8px 0;color:#3A2418}
+.mar27 .mBig{font-size:30px;font-weight:900;color:#B0304E;margin:14px 0 6px}.mar27 small{display:block;font-size:16px;color:#6B5A48;margin-bottom:14px}`;document.head.appendChild(st)}
+function marryBtn27(k){if(canMarry27(k))return `<button class="tOpt mar27b" data-mar="${k}">💍 向${PPL[k].n}求婚</button>`;if(marryHint27(k))return `<button class="tOpt mar27b" disabled>💍 求婚（先救回 1 種物種再說吧）</button>`;return ''}
+{const _tb=talkBody;talkBody=function(k){const h=_tb.apply(this,arguments);const b=marryBtn27(k);return b?h.replace('<button class="tOpt" data-x="1">',b+'<button class="tOpt" data-x="1">'):h}}
+{const _tbi=talkBind;talkBind=function(M,k){_tbi.apply(this,arguments);M.querySelectorAll('[data-mar]').forEach(b=>b.onclick=()=>marry27(b.dataset.mar))}}
+{const _pb=persuadeBody;persuadeBody=function(op){const h=_pb.apply(this,arguments);const b=marryBtn27(op.k);return b?h+`<div class="talkOps">${b}</div>`:h}}
+{const _pbi=persuadeBind;persuadeBind=function(M,op){_pbi.apply(this,arguments);M.querySelectorAll('[data-mar]').forEach(b=>b.onclick=()=>marry27(b.dataset.mar))}}
+/* 手帳人物頁：結婚標記 */
+{const _pp=pplPages;pplPages=function(){const r=_pp.apply(this,arguments);try{if(S.spouse){const n=PPL[S.spouse].n;return r.map(h=>h.replace(new RegExp('>'+n+'<'),`>${n} 💍<`))}}catch(e){}return r}}
+/* 每年回到過去：另一半送東西 */
+{const _tp=toPast;toPast=function(){const was=S&&S.half;const r=_tp.apply(this,arguments);try{if(was==='future'&&S.half==='past'&&S.spouse&&S.spouseY!==S.year&&S.year>S.spouseY0){S.spouseY=S.year;const seed=S.year%2===0;if(seed)S.seeds=(S.seeds||0)+1;else S.wood=(S.wood||0)+1;
+  setTimeout(()=>{try{toast(`💍 ${PPL[S.spouse].n}在廣場等你：「今年也要加油。」<b>${seed?'種子 +1':'木材 +1'}</b>`,3600)}catch(e){}},1800);lastSig='';onState(null)}}catch(e){}return r}}
+/* 好結局：多一段 */
+{const _sl=slides15;slides15=function(P,last,done){try{if(S&&S.spouse&&P.some(p=>p[0]==='endWin')&&!P.some(p=>p[2]==='spouse27')){const k=S.spouse,i=P.findIndex(p=>p[0]==='endWin');const img=A15U('wed_'+k)?'wed_'+k:'endWin';
+  P=P.slice();P.splice(i+1,0,[img,`${PPL[k].n}在電話亭旁邊等我。頭髮全白了，笑起來還是跟五十年前一樣。`,'「你回來了。」——那一年答應的事，我們都記得。','spouse27']);P=P.map(p=>p[3]==='spouse27'?p.slice(0,3):p)}}catch(e){}return _sl.call(this,P,last,done)}}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
