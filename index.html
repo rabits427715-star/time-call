@@ -4531,7 +4531,7 @@ function pplChop(tx,ty){pplInit();const wx=tx*TS+TS/2,wy=ty*TS;const seen=[];
 if(typeof NB_TABS!=='undefined'&&!NB_TABS.some(t=>t[0]==='ppl'))NB_TABS.splice(3,0,['ppl','人物','bmSp']);
 function pplPages(era){pplInit();const row=k=>{const t=tr(k),m=S.mem[k];const pers=(k==='farmer'||k==='fisher')?(S.known[k]?`個性：${PERS[S.pers[k]]}`:'個性：？'):'';
     const last=(m.log||[]).slice(-1)[0];
-    return `<li class="ppl"><img class="pt" src="${portrait(k,moodOf(k),era==='f')}"><span class="tx"><b>${PPL[k].n}${k==='guide'?`・${esc(curCountry())}`:''}</b>${hearts(t)}<small>${pers}${pers&&last?'・':''}${last?`${last.y} 年：${esc(last.t)}`:''}</small></span></li>`};
+    return `<li class="ppl" data-pk="${k}"><img class="pt" src="${portrait(k,moodOf(k),era==='f')}"><span class="tx"><b>${PPL[k].n}${k==='guide'?`・${esc(curCountry())}`:''}</b>${hearts(t)}<small>${pers}${pers&&last?'・':''}${last?`${last.y} 年：${esc(last.t)}`:''}</small></span></li>`};
   const L=`<h3>村子裡的人<small>信任越高，幫助越多</small></h3><ul class="nbList pplL">${['guide','vendor','vet'].map(row).join('')}</ul>`;
   const R=`<h3>&nbsp;<small></small></h3><ul class="nbList pplL">${['farmer','fisher'].map(row).join('')}</ul>
     <p class="nbTip">♥ 聊天、送禮、說服成功會加心；在人家附近砍樹會扣心。<br>你在 ${curPY()} 對他們好不好，${curFY()} 的村子都會記得。</p>`;
@@ -4765,7 +4765,7 @@ function nbSil(i,big){return nbSpPhoto(i,big).replace('class="nbSpr"','class="nb
         if(NB.tab==='sp')R+=`<p class="nbTip faintT">還沒親眼看過牠。走到牠的棲地附近，字跡就會浮現。</p>`;
         if(NB.tab==='clue')L=L.replace(`${n}・死因調查`,'？？？・死因調查')}}}
   if(NB.tab==='ppl'){pplInit();const met=k=>S.metY&&S.metY[k]!=null||(S.mem[k]&&(S.mem[k].log||[]).length)||(S.known&&S.known[k]);
-    const fix=h=>{['guide','vendor','vet','farmer','fisher'].forEach(k=>{if(met(k))return;const n=PPL[k].n;h=h.replace(new RegExp(`<li class="ppl"><img class="pt" src="[^"]*"><span class="tx"><b>${n}[^<]*</b>`),`<li class="ppl"><span class="ptQ">?</span><span class="tx"><b class="unk">？？？</b>`)});return h};L=fix(L);R=fix(R)}
+    const fix=h=>{['guide','vendor','vet','farmer','fisher'].forEach(k=>{if(met(k))return;const n=PPL[k].n;h=h.replace(new RegExp(`<li class="ppl" data-pk="${k}"><img class="pt" src="[^"]*"><span class="tx"><b>${n}[^<]*</b>`),`<li class="ppl lk"><span class="ptQ">?</span><span class="tx"><b class="unk">？？？</b>`)});return h};L=fix(L);R=fix(R)}
   return [L,R]}}
 
 {const _r=nbRender;nbRender=function(){_r();const el=$('nb');if(!el)return;nbuInit();
@@ -5721,6 +5721,70 @@ const QIC18={};function qiImg18(k){if(QIC18[k])return QIC18[k];if(!A15U('qi_'+k)
   P.strokeText=function(t,x,y,mw){if(typeof t!=='string'||!emoHas18(t))return _s.apply(this,arguments);
     const txt=emoFix18(t,()=>' ');return mw!=null?_s.call(this,txt,x,y,mw):_s.call(this,txt,x,y)};
   const _m=P.measureText;P.measureText=function(t){if(typeof t==='string'){EMO_RE18.lastIndex=0;if(EMO_RE18.test(t)){EMO_RE18.lastIndex=0;return _m.call(this,emoFix18(t,()=>' '))}EMO_RE18.lastIndex=0}return _m.apply(this,arguments)}}
+
+/* ---------- 村子的人：好感度獎勵＋手帳人物詳情誌 ---------- */
+const PERK18={
+  guide:[[3,'多告訴你一則蓋章情報'],[5,'老朋友：每年一開始，直接告訴你一條物種死因線索']],
+  vendor:[[3,'告訴你外來種在哪（地圖標示）'],[5,'老主顧：每年送你 1 個種子；外來種每籠多換 1 個種子']],
+  vet:[[3,'受傷的動物會標在地圖上'],[5,'老搭檔：每年一開始，幫最虛弱的物種健康 +4']],
+  farmer:[[3,'說錯話也會再給你一次機會'],[5,'老鄰居：每年送你 2 個種子']],
+  fisher:[[3,'說錯話也會再給你一次機會；用「利」只要 1 個木材'],[5,'老船長：每年送你 2 個木材']]};
+const WHERE18={guide:'廣場',vendor:'市集攤位',vet:'獸醫小屋',farmer:'農地',fisher:'碼頭'};
+/* 每年開始：滿 5 顆心的人給的禮物 */
+function perkYear18(){if(!S||S.perkY18===S.year)return;S.perkY18=S.year;pplInit();const got=[];
+  if(tr('vendor')>=5){S.seeds=(S.seeds||0)+1;got.push('攤販送你 1 個種子')}
+  if(tr('farmer')>=5){S.seeds=(S.seeds||0)+2;got.push('農夫送你 2 個種子')}
+  if(tr('fisher')>=5){S.wood=(S.wood||0)+2;got.push('漁夫送你 2 個木材')}
+  if(tr('vet')>=5){let w=-1;S.sp.forEach((o,i)=>{if(i<S.act&&!o.vu&&(w<0||o.hp<S.sp[w].hp))w=i});if(w>=0){S.sp[w].hp=Math.min(100,S.sp[w].hp+4);got.push(`獸醫照顧了${SP(w).n}（健康 +4）`)}}
+  if(tr('guide')>=5){let hit=null;for(let i=0;i<S.act&&!hit;i++){if(S.sp[i].vu)continue;const L=S.ev[i]||[];const j=L.findIndex(e=>e.k==='p'&&!e.f);if(j>=0)hit=[i,j]}
+    if(hit){try{act({t:'probe',sp:hit[0],i:hit[1]})}catch(e){}got.push(`嚮導告訴你一條「${SP(hit[0]).n}」的死因線索`)}}
+  if(got.length)setTimeout(()=>{try{toast(`<div style="font-size:19px">♥ 老朋友的心意</div><div style="font-size:16px">${got.join('<br>')}</div>`,4200)}catch(e){}},2400)}
+{const _sy4=startYear;startYear=function(){const r=_sy4.apply(this,arguments);try{perkYear18()}catch(e){}return r}}
+/* 攤販 5 顆心：外來種多換 1 種子 */
+{const _la=locApply;locApply=function(k){return _la.apply(this,arguments)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-iv="inv"]');if(b&&!b.disabled&&tr('vendor')>=5)setTimeout(()=>{S.seeds=(S.seeds||0)+1;try{PM.floats.push({x:PM.p.x,y:PM.p.y-96,t:'老主顧 種子 +1',c:'#FFB6A8',life:1.6})}catch(er){}},0)},true);
+
+/* 手帳：點人物 → 詳情誌 */
+function pplDetail18(k){pplInit();const t=tr(k),m=S.mem[k]||{},era=nbEra();const pers=(k==='farmer'||k==='fisher')?(S.known[k]?PERS[S.pers[k]]:'還不了解他（跟嚮導或攤販聊聊家常）'):null;
+  const fav=S.favK&&S.favK[k]?GIFT[S.fav[k]][1]:t>=2?`好像喜歡${GIFT[S.fav[k]][1]}`:'還不知道';
+  const perks=PERK18[k].map(([need,txt])=>`<li class="pk ${t>=need?'on':''}"><b>${'♥'.repeat(need)}</b><span>${t>=need?'':'（未達成）'}${esc(txt)}</span></li>`).join('');
+  const st=k==='farmer'||k==='fisher'?(m.persuaded?'已經說服了':m.failed?'說服失敗過':'還沒說服'):null;
+  const L=`<h3><button class="pplBack" data-pb="1">← 村子裡的人</button></h3>
+    <div class="pplD"><img class="ptB" src="${portrait(k,moodOf(k),era==='f')}"><div class="pplDI"><b>${PPL[k].n}${k==='guide'?`・${esc(curCountry())}`:''}</b>${hearts(t,true)}
+      <small>常出沒：${WHERE18[k]}</small>${pers?`<small>個性：${esc(pers)}</small>`:''}<small>喜歡的伴手禮：${esc(fav)}</small>${st?`<small>${st}</small>`:''}</div></div>
+    <h4 class="pplH">好感度獎勵</h4><ul class="pplPk">${perks}</ul>`;
+  const log=(m.log||[]).slice().reverse().slice(0,14);
+  const R=`<h3>相處記事<small>${curPY()} 年的你們</small></h3>${log.length?`<ul class="nbList pplLog">${log.map(l=>`<li><span class="y">第 ${l.y} 年</span><span>${esc(l.t)}</span><em class="${l.d>0?'up':'dn'}">${l.d>0?'♥+'+l.d:'♡'+l.d}</em></li>`).join('')}</ul>`:'<p class="nbTip">還沒有記事。去找他聊聊吧。</p>'}
+    <p class="nbTip">滿 5 顆心的人，每年一開始都會給你一份心意。</p>`;
+  return [L,R]}
+{const _pp=nbPages;nbPages=function(){if(NB.tab==='ppl'&&NB.pk18&&PERK18[NB.pk18])return pplDetail18(NB.pk18);return _pp.apply(this,arguments)}}
+document.addEventListener('click',e=>{const nb=$('nb');if(!nb||!nb.contains(e.target))return;const li=e.target.closest('.ppl[data-pk]');if(li){NB.pk18=li.dataset.pk;sfx('paper');nbRender();return}
+  if(e.target.closest('[data-pb]')){NB.pk18=null;sfx('paper');nbRender()}});
+{const _nt=nbToggle;nbToggle=function(on,tab){if(tab&&tab!=='ppl')NB.pk18=null;return _nt.apply(this,arguments)}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#nb .nbTab');if(t)NB.pk18=null},true);
+window.addEventListener('keydown',e=>{if(NB&&NB.pk18&&(e.key==='Escape'||e.key==='Backspace')&&$('nb')&&nbIsOpen()){NB.pk18=null;nbRender();e.preventDefault();e.stopImmediatePropagation()}},true);
+{const st=document.createElement('style');st.textContent=`
+#nb .ppl[data-pk]{cursor:pointer}#nb .ppl[data-pk]:hover{background:rgba(224,168,60,.16)}#nb .ppl[data-pk]::after{content:"›";margin-left:auto;font-size:22px;color:#A0845E;align-self:center}
+.pplBack{font:inherit;font-size:20px;background:#F4E6C8;border:2px solid #A0845E;color:#3A2418;padding:2px 10px;cursor:pointer}.pplBack:hover,.pplBack.gpFocus{background:#FFE9A8}
+.pplD{display:flex;gap:14px;align-items:center;margin:6px 0 10px}.pplD .ptB{width:150px;height:150px;image-rendering:pixelated;border:3px solid #A0845E;background:#EFE1C0}
+.pplDI{display:flex;flex-direction:column;gap:3px}.pplDI b{font-size:30px}.pplDI small{font-size:19px;color:#6A5A46}
+.pplH{margin:12px 0 6px;font-size:22px;border-bottom:2px dashed #CDB894}
+.pplPk{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.pplPk li{display:flex;gap:10px;font-size:19px;color:#9A8A70;line-height:1.35}
+.pplPk li b{color:#C9B8A0;white-space:nowrap;letter-spacing:-2px}.pplPk li.on{color:#3A2418}.pplPk li.on b{color:#D9442E}
+.pplLog li{display:flex;gap:10px;align-items:baseline;font-size:19px;padding:4px 0}.pplLog .y{color:#8E7A5A;white-space:nowrap}.pplLog em{margin-left:auto;font-style:normal;white-space:nowrap}.pplLog em.up{color:#D9442E}.pplLog em.dn{color:#5A6A7A}
+`;document.head.appendChild(st)}
+
+/* 鍵盤提示移到左下角，不擋工具列；手把按鍵標示 */
+{const st=document.createElement('style');st.textContent=`
+#game .pxKeys,#game .pxKeysGP{left:22px!important;transform:none!important;bottom:22px!important;max-width:640px;white-space:nowrap!important;text-align:left;line-height:1.5;font-size:13px!important}
+.gpLbl{display:none;margin-left:6px;font-size:12px;padding:1px 6px;border-radius:9px;background:#1F232A;color:#E6EEF0;box-shadow:0 0 0 2px #8C93A6;white-space:nowrap;vertical-align:middle}
+body.gpOn .gpLbl{display:inline-block}body.gpOn .nbBtn kbd,body.gpOn #pReady kbd,body.gpOn #fReady kbd{display:none}
+.nbBtn .gpLbl{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);margin:0}`;document.head.appendChild(st)}
+setInterval(()=>{try{document.querySelectorAll('.nbBtn').forEach(b=>{if(!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">⊟ SELECT</span>')});
+  ['pReady','fReady'].forEach(id=>{const b=$(id);if(b&&!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">≡ START ×2</span>')});
+  document.querySelectorAll('#np13 .npGo,#np13 .key,#eAgain,#gdOk,.slGo,#dGo').forEach(b=>{if(!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">Ⓐ</span>')});
+  document.querySelectorAll('#eLobby,.pplBack').forEach(b=>{if(!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">Ⓑ</span>')});
+  const nb=$('nb');if(nb&&nbIsOpen()){const f=nb.querySelector('.nbFoot,.nbHint,.nbKeys');if(f&&!f.querySelector('.gpLbl'))f.insertAdjacentHTML('beforeend','<span class="gpLbl">十字鍵選擇・Ⓐ 打開・Ⓑ 返回／闔上・LB/RB 換書籤</span>')}}catch(e){}},400);
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
