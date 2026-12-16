@@ -2955,8 +2955,8 @@ function pxLoop(now){PM.raf=requestAnimationFrame(pxLoop);const dt=Math.min(.05,
     if(cg18)pr={t:'E：把關著外來種的籠子提起來',go:()=>cagePick18(cg18)};
     else if(opr&&!(axeT&&!axeT.road&&(!opr.go||/木材/.test(opr.t))))pr=opr;
     else if(pst&&!hs)pr={t:'E：路標快速移動',go:()=>postGo('p')};
-    else if(hs&&({trap:'trap',plant:'seed',axe:'axe'})[hs.act]&&({trap:'trap',plant:'seed',axe:'axe'})[hs.act]!==tool){const need=({trap:'trap',plant:'seed',axe:'axe'})[hs.act],ti=TOOLS.findIndex(t=>t.k===need);pr={t:`${HOT[hs.act].past}：先換成「${TOOLS[ti].n}」（按 ${ti+1} 或 Q）`,go:null}}
-    else if(hs){const H=HOT[hs.act];const can=hs.act==='plant'?(S.seeds||0)>0:hs.act==='trap'?(S.wood||0)>=2:true;
+    else if(hs&&({trap:'axe',plant:'seed',axe:'axe'})[hs.act]&&({trap:'axe',plant:'seed',axe:'axe'})[hs.act]!==tool){const need=({trap:'axe',plant:'seed',axe:'axe'})[hs.act],ti=TOOLS.findIndex(t=>t.k===need);pr={t:`${HOT[hs.act].past}：先換成「${TOOLS[ti].n}」（按 ${ti+1} 或 Q）`,go:null}}
+    else if(hs){const H=HOT[hs.act];const can=hs.act==='plant'?(S.seeds||0)>0:true;
       pr={t:can?`E：${H.fix}「${H.past}」${H.cost?'（'+H.cost+'）':''}`:hs.act==='plant'?'需要種子（今年用完了）':'需要 2 個木材（先砍樹）',go:can?()=>fixHot(hs):null}}
     else if(npc){const k=PKEY[npc.i];pr={t:`E：跟${PPL[k].n}聊聊　${'♥'.repeat(tr(k))}${'♡'.repeat(5-tr(k))}`,go:()=>talkOpen(npc)}}
     else if(hi>=0){const o=S.sp[hi],done=(S.stampedThisYear||[]).includes(hi);pr={t:o.vu?`${SP(hi).n}：已經救回來了`:done?`${SP(hi).n}：今年已經處理過`:S.decs<1?'今年的蓋章次數用完了':`${PM.hab[hi].aqua?`E：在岸邊放下水質監測浮標，調查 ${SP(hi).n}（蓋章）`:`E：調查 ${SP(hi).n} 的棲地（蓋章）`}`,go:o.vu||done||S.decs<1?null:()=>act({t:'visit',kind:'sp',sp:hi})}}
@@ -2999,7 +2999,7 @@ const FART={};const FART_READY=Promise.all(Object.entries(typeof FART_SRC!=='und
 const ACT_OF={poison:'clean',tourism:'clean',water:'clean',disease:'clean',habitat:'plant',warm:'plant',drought:'plant',road:'plant',smallpop:'plant',invasive:'trap',hybrid:'trap',prey:'trap',poach:'axe',conflict:'axe',fishing:'axe'};
 const HOT={clean:{past:'垃圾與廢油',fix:'清除',cost:'',ic:'🧹',fut:'發光毒水坑',ok:'乾淨的花叢',g:0},
   plant:{past:'被砍光的裸地',fix:'種下樹苗',cost:'種子 −1',ic:'🌱',fut:'枯死林地',ok:'50 年老樹',g:-1},
-  trap:{past:'外來種巢穴',fix:'放陷阱籠',cost:'木材 −2',ic:'🪤',fut:'外來種蔓延',ok:'外來種監測站',g:3},
+  trap:{past:'外來種巢穴',fix:'用斧頭搗毀',cost:'木材 +1',ic:'🪤',fut:'外來種蔓延',ok:'外來種監測站',g:3},
   axe:{past:'非法陷阱網',fix:'用斧頭拆除',cost:'木材 +1',ic:'🪓',fut:'鐵絲網陷阱',ok:'野花草地',g:1}};
 const FIX_HP=10, FR=5.2;   // 修復病灶物種 +6；掃描半徑（格）
 
@@ -3023,12 +3023,12 @@ const known=h=>S.ev[h.sp][h.ei].f;
 /* 過去端：修復病灶 */
 function fixHot(h){if(h.fixed)return;const H=HOT[h.act];
   if(h.act==='plant'){if((S.seeds||0)<1)return;S.seeds--;(S.planted=S.planted||[]).push({x:h.x,y:h.y,year:S.year,hot:h.id})}
-  if(h.act==='trap'){if((S.wood||0)<2)return;S.wood-=2;(S.traps=S.traps||[]).push({x:h.x,y:h.y,year:S.year,caught:true,hot:h.id})}
+  if(h.act==='trap')S.wood=(S.wood||0)+1;
   if(h.act==='axe')S.wood=(S.wood||0)+1;
   h.fixed=true;h.fixedYear=S.year;const o=S.sp[h.sp];if(!o.vu)o.hp+=FIX_HP;S.gauge=Math.max(0,S.gauge+H.g);
   const e=S.ev[h.sp][h.ei];S.yearLog.push({t:`修復病灶：${H.past}（${SP(h.sp).n} +${FIX_HP}）`,g:H.g});
   (S.causeLog=S.causeLog||[]).push({y:S.year,sp:h.sp,t:`${curPY()} ${H.fix}「${H.past}」`,f:`${curFY()} 的「${H.fut}」變成「${H.ok}」`,known:!!e.f});
-  sfx(h.act==='axe'?'crack':h.act==='plant'?'sparkle':'stamp');
+  sfx(h.act==='axe'||h.act==='trap'?'crack':h.act==='plant'?'sparkle':'stamp');
   PM.floats.push({x:h.x*TS+TS/2,y:h.y*TS,t:`病灶修復！${SP(h.sp).n} +${FIX_HP}`,c:'#9BE38A',life:2});
   if(S.gauge>=100)return endGame('king');checkVU();lastSig='';onState(null)}
 
@@ -4650,7 +4650,7 @@ function nbWarp(){const go=()=>{const W=document.createElement('div');W.classNam
    一步一步解鎖的教學（第 1 年）＋新功能第一次出現的一句提示
    ===================================================================== */
 function maybeTut(){}   /* 舊的整頁說明不再自動跳出；按 H 看按鍵 */
-const TUT_TOOL={plant:1,trap:2,axe:0};
+const TUT_TOOL={plant:1,trap:0,axe:0};
 const tutActive=()=>S&&S.tutOn!==false&&S.tut&&S.tut!=='done'&&S.year===1&&S.phase==='year';
 function tutClasses(){const b=document.body,t=S&&S.tutOn!==false&&S.year===1?S.tut:null;const on=(c,v)=>b.classList.toggle(c,!!v);
   on('tH-bands',t==='f_move'||t==='f_book');on('tLock-heat',t==='f_scan');
@@ -5207,7 +5207,7 @@ Object.assign(ART16_SRC,{"u_plq_f": "i/ffc76ebd.png", "u_mini_f": "i/3101eb9b.pn
  `;const st=document.createElement('style');st.id='ui16';st.textContent=css;document.head.appendChild(st)}
 
 Object.assign(ART15_SRC,{"eggCG": "i/a8c8b797.jpg", "loc_raccoon": "i/e88cf731.jpg", "qi_talk": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACe0lEQVR4Xu3cv04UURTH8cFY8wTGQjuKrayMT0BlrA0FpRVvwPoGVpYWxtpQWVptrKy2IIQEQwgFIVT7AlCQrGfJ3HDO3nvnd2f5flpm/7An97t3ZgJdBwAAAAAY1Nagr1bI7uTFbaGnCvk1vyz+eT0LvQMUxwDEnotf381m5+DjW/fjHjo/v1r7sV3XLdNXKkesADEGIFb8Wz1XaocTzU5mah51NPvXe0w0TawAMQYg1kSCojuc2nnJYdPkyRErQIwBiI3mRKzl7ORgBYgxADFZgqI7n7F4/+6VfauPXjtiBYgxALHqCUpd27G+/PhT/GN4kIJmsQLEGIBYsQSlUnM0+x36FRfXJ6HjU/Y+fOr9UWtpYgWIMQCxrATZ7ERTU9v3n197X8KmqYUcsQLEGIBY+I5YNDuldjU11MgRd8RGhgSJuRK0SdnxnLjZ3dHpxU1oRMcXi+Xx3JQfARIklkzQU8iOJ0c7L7d7D7OpsTzZsVgBYgxAzHUtqOWTqSGVyg4JaggJEnMlCPdSO6Ku+/9ns+yCRoYEiVVPUOrmeOqOlaV6rGV3PukErY8VIMYAxKonaOxWdzX9/yRkNU2xHRErQIwBiLkuR3t2LJvE7r48J1b20r3neIsVIMYAxMI35Q+n+6G3/HryJnR8KWfzv6Gn+jz9tjw+mpEcrAAxBiDmSpBlv/GjObJKpSmaGkuVHXZBDSFBYuEE1cjRkFrIDglqCAkSy0pQyzmyqbGGPMnyYAWIMQCxrARFT8pSWaihtdSksALEGIBYOEGe7IxlB9ICVoAYAxBzJSiVHVKTjxUgxgDEXAlKXfMZy8lOy1gBYgwAAAAAAAAAGMgd8VLNoseDYRkAAAAASUVORK5CYII=", "id_生態建築師": "i/ff99259a.png", "id_環境調查員": "i/090ef096.png", "id_調查記者": "i/f15bef00.png", "id_野生動物獸醫": "i/2800df67.png", "id_環境律師": "i/b1d718f6.png", "id_都市規劃師": "i/06685150.png", "boothN": "i/66b2b3c6.jpg", "loc_coypu": "i/e6ae44cc.jpg", "loc_lionfish": "i/69f1e98e.jpg"});
-Object.assign(ART15_SRC,{"cover": "i/060a25cd.jpg", "idcard": "i/bbdb4e4f.png"});
+Object.assign(ART15_SRC,{"cover": "i/bf4ed619.jpg", "idcard": "i/bbdb4e4f.png"});
 const A24={"btnD": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGIAAAAcCAYAAACajWq/AAAA6ElEQVR4Xu3aMQ6CMBiG4da4O3gZDuHM5A1cGR25gjfwCNzJiURPUNNGSAs4tv0S3mfSCcKLfxNb27Sdibj4C7Kz0xWOvw/ufjlnvypS/TBOL749GGPc6z31QEnRy+9Cgcf1NF+/H8aS97JbywnkfxFEqGD5wq9mEmtFfltTZ3NxuD0/+e9mp+JlIJaMJtRDCBGEEEEIEYQQQQgRhBBBCBGEEEEIEYQQQQgRhBBBCBGEELG5H/HvP3PkswrBnnUdyWhim7Sc5bO2TduFszVEKC+ePn40+dNmjpFUVThg5vkY8/E/FBWe+xcOdidJfMhe+wAAAABJRU5ErkJggg==", "icon": "i/fde31fad.png"};
 Object.assign(ART15_SRC,{"pro1w": "i/eb2d7f5a.jpg", "noteG": "i/9dd17a4b.jpg", "proFar": "i/7dbcf36f.jpg"});
 
