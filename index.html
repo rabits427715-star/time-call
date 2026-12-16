@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c0a0e">
 <title>跨時空通話・單人版</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 
@@ -2230,7 +2230,7 @@ function decorate(sp){const sent=S.sent,cs=S.cards[sp];if(!cs)return;
 
 /* ---------- 拖曳（共用）：按住拖、或點一下再點目標 ---------- */
 let DRAG=null,PICK=null;
-const stageXY=e=>{const r=$('stage').getBoundingClientRect(),k=r.width/1920;return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]};
+const stageXY=e=>lp19($('stage'),e,1920);
 function makeDraggable(el,payload,ghostHTML){
   el.addEventListener('dragstart',e=>e.preventDefault());
   el.addEventListener('pointercancel',()=>{if(DRAG&&DRAG.el===el){if(DRAG.ghost)DRAG.ghost.remove();DRAG=null;document.querySelectorAll('.dropHot').forEach(n=>n.classList.remove('dropHot'))}});
@@ -2868,8 +2868,8 @@ function buildPastDOM(){$('pMain').innerHTML=`<div id="pxView" class="pxView"><c
     <button class="pxAct" id="pxAct">E<br><small>互動</small></button>
     <canvas id="pxMini" class="pxMini" width="${MW*MMS}" height="${MH*MMS}"></canvas>
     <div id="joy" class="joy"><div class="joyK" id="joyK"></div></div><div id="stopModal" class="stopModal"></div><div id="pxTravel" class="stopModal"></div><div id="pxOpp" class="stopModal"></div></div>`;
-  const cvs=$('pxCv');cvs.addEventListener('pointerdown',e=>{const r=cvs.getBoundingClientRect(),k=r.width/PVW;PM.tgt={x:PM.cam.x+(e.clientX-r.left)/k,y:PM.cam.y+(e.clientY-r.top)/k}});
-  const joy=$('joy');const jm=e=>{const r=joy.getBoundingClientRect(),k=r.width/150;let dx=(e.clientX-r.left)/k-75,dy=(e.clientY-r.top)/k-75;const m=Math.hypot(dx,dy);if(m>55){dx*=55/m;dy*=55/m}$('joyK').style.transform=`translate(${dx}px,${dy}px)`;PM.jv=[dx/55,dy/55];PM.tgt=null};
+  const cvs=$('pxCv');cvs.addEventListener('pointerdown',e=>{const [lx,ly]=lp19(cvs,e,PVW);PM.tgt={x:PM.cam.x+lx,y:PM.cam.y+ly}});
+  const joy=$('joy');const jm=e=>{let [dx,dy]=lp19(joy,e,150);dx-=75;dy-=75;const m=Math.hypot(dx,dy);if(m>55){dx*=55/m;dy*=55/m}$('joyK').style.transform=`translate(${dx}px,${dy}px)`;PM.jv=[dx/55,dy/55];PM.tgt=null};
   joy.onpointerdown=e=>{e.preventDefault();jm(e);joy.setPointerCapture&&joy.setPointerCapture(e.pointerId)};joy.onpointermove=e=>{if(PM.jv)jm(e)};joy.onpointerup=joy.onpointercancel=()=>{PM.jv=null;$('joyK').style.transform=''};
   $('pxAct').onclick=()=>PM.action&&PM.action();
   if(!PM.raf)PM.raf=requestAnimationFrame(pxLoop);
@@ -3112,8 +3112,8 @@ function buildFutureDOM(){$('fScene').innerHTML=`<div id="fxView" class="pxView 
     <button class="pxAct" id="fxAct">E<br><small>按住</small></button>
     <canvas id="fxMini" class="pxMini fut" width="${MW*MMS}" height="${MH*MMS}"></canvas>
     <div id="joy2" class="joy"><div class="joyK" id="joyK2"></div></div><div id="fxModal" class="stopModal"></div><div id="fxTravel" class="stopModal"></div></div>`;
-  const cvs=$('fxCv');cvs.addEventListener('pointerdown',e=>{const r=cvs.getBoundingClientRect(),k=r.width/PVW;FM.tgt={x:FM.cam.x+(e.clientX-r.left)/k,y:FM.cam.y+(e.clientY-r.top)/k}});
-  const joy=$('joy2');const jm=e=>{const r=joy.getBoundingClientRect(),k=r.width/150;let dx=(e.clientX-r.left)/k-75,dy=(e.clientY-r.top)/k-75;const m=Math.hypot(dx,dy);if(m>55){dx*=55/m;dy*=55/m}$('joyK2').style.transform=`translate(${dx}px,${dy}px)`;FM.jv=[dx/55,dy/55];FM.tgt=null};
+  const cvs=$('fxCv');cvs.addEventListener('pointerdown',e=>{const [lx,ly]=lp19(cvs,e,PVW);FM.tgt={x:FM.cam.x+lx,y:FM.cam.y+ly}});
+  const joy=$('joy2');const jm=e=>{let [dx,dy]=lp19(joy,e,150);dx-=75;dy-=75;const m=Math.hypot(dx,dy);if(m>55){dx*=55/m;dy*=55/m}$('joyK2').style.transform=`translate(${dx}px,${dy}px)`;FM.jv=[dx/55,dy/55];FM.tgt=null};
   joy.onpointerdown=e=>{e.preventDefault();jm(e);joy.setPointerCapture&&joy.setPointerCapture(e.pointerId)};joy.onpointermove=e=>{if(FM.jv)jm(e)};joy.onpointerup=joy.onpointercancel=()=>{FM.jv=null;$('joyK2').style.transform=''};
   const a=$('fxAct');a.onpointerdown=e=>{e.preventDefault();FM.btn=true};a.onpointerup=a.onpointerleave=a.onpointercancel=()=>{FM.btn=false};
   if(!FM.raf)FM.raf=requestAnimationFrame(fxLoop)}
@@ -5296,7 +5296,7 @@ const B17R={title:[58,3,198,13],big:[5,174,19,189],s:[[20,174,37,189],[37,174,54
   desc:[147,137,236,158],ring:[30,40,110,150]};
 function b17pos(r){const [a,b,c,d]=r;return `left:${(a/B17W*100).toFixed(3)}%;top:${(b/B17H*100).toFixed(3)}%;width:${((c-a)/B17W*100).toFixed(3)}%;height:${((d-b)/B17H*100).toFixed(3)}%`}
 function booth14(M){const files=S.clues.filter(c=>c.sp<S.act&&!S.sp[c.sp].vu).slice(0,6);const left=S.calls;
-  const key=JSON.stringify([files,left,!!S.sent,B14.sel,B14.busy]);if(M.dataset.b14===key&&M.classList.contains('on'))return;M.dataset.b14=key;
+  const key=JSON.stringify([files,left,!!S.sent,B14.sel,B14.busy,B14.cfOpen||0]);if(M.dataset.b14===key&&M.classList.contains('on'))return;M.dataset.b14=key;
   if(B14.sel&&!files.some(c=>c.sp===B14.sel.sp&&c.k===B14.sel.k))B14.sel=null;
   if(!B14.sel&&files.length&&!S.sent&&left>0)B14.sel={sp:files[0].sp,k:files[0].k};
   const sel=B14.sel;const canDial=!!sel&&!S.sent&&left>0&&!B14.busy;
@@ -5323,15 +5323,26 @@ function booth14(M){const files=S.clues.filter(c=>c.sp<S.act&&!S.sp[c.sp].vu).sl
     ${ib('exit','bClose','離開','smClose')}
   </div>`;
   M.querySelector('#bClose').dataset.x='1';
-  const close=()=>{if(B14.busy)return;UI.booth=null;B14.sel=null;lastSig='';onState(null)};
+  const close=()=>{if(B14.busy)return;UI.booth=null;B14.sel=null;B14.cfOpen=null;lastSig='';onState(null)};
   $('bClose').onclick=close;
   $('b14Nb').onclick=()=>{close();setTimeout(()=>nbToggle(true,'clue'),50)};
-  const dial=()=>{if(!canDial||B14.busy)return;const s=B14.sel;B14.busy=true;sfx('ring');booth14(M);
+  const dial=()=>{if(!canDial||B14.busy)return;const s=B14.sel;
+    if(!B14.cf19){B14.cfOpen={sp:s.sp,k:s.k};sfx('pop');booth14(M);return}
+    B14.cf19=0;B14.busy=true;sfx('ring');booth14(M);
     setTimeout(()=>{sfx('zap');reduce({t:'send',sp:s.sp,k:s.k,mode:'call'});},1500);
     setTimeout(()=>{B14.busy=false;B14.sel=null;UI.booth=null;M.dataset.b14='';lastSig='';onState(null)},2300)};
   M.querySelectorAll('.b17Note,.b17Sl').forEach(b=>b.onclick=()=>{if(B14.busy||S.sent)return;const sp=+b.dataset.sp,k=+b.dataset.k;if(sel&&sel.sp===sp&&sel.k===k&&canDial)return dial();B14.sel={sp,k};sfx('paper');booth14(M)});
   const g=$('b14Go');if(g)g.onclick=dial;
   const nx=$('b17Next');nx.onclick=()=>{if(nx.classList.contains('off'))return;const i=files.findIndex(c=>sel&&c.sp===sel.sp&&c.k===sel.k);const c=files[(i+1)%files.length];B14.sel={sp:c.sp,k:c.k};sfx('paper');booth14(M)};
+  if(B14.cfOpen&&!S.sent&&!B14.busy){const s=B14.cfOpen,t=SP(s.sp);M.querySelector('.b17').insertAdjacentHTML('beforeend',`<div class="b19Cf"><div class="b19Box"><div class="b19T">要送出這條線索嗎？</div>
+      <div class="b19Sp">${sprSVG(t.type,t.a,t.b,64)}<div><b>${esc(t.n)}</b><small>${s.k?'次要':'主要'}死因的線索</small></div></div>
+      <p>電話會打到 ${curPY()} 年的自己。<br>送出後，這通電話就用掉了，不能收回。</p>
+      <div class="b19Btns"><button class="b19No">再想想 <kbd class="kb">Esc</kbd><span class="gpLbl">Ⓑ</span></button><button class="b19Ok">送出 <kbd class="kb">Enter</kbd><span class="gpLbl">Ⓐ</span></button></div></div></div>`);
+    const cf=M.querySelector('.b19Cf');
+    cf.querySelector('.b19No').onclick=e=>{e.stopPropagation();B14.cfOpen=null;booth14(M)};
+    cf.querySelector('.b19Ok').onclick=e=>{e.stopPropagation();B14.cfOpen=null;B14.sel={sp:s.sp,k:s.k};B14.cf19=1;dial()};
+    if(g)g.onclick=()=>cf.querySelector('.b19Ok').click();
+    try{const ok=cf.querySelector('.b19Ok');if(GP.focus)GP.focus.classList.remove('gpFocus');gpSetFocus(ok,[...cf.querySelectorAll('button')]);ok.focus()}catch(e){}return}
   try{const f=$('b14Go')||$('bClose');if(GP.focus)GP.focus.classList.remove('gpFocus');gpSetFocus(f,gpItems(M))}catch(e){}}
 {const st=document.createElement('style');st.textContent=`
 .b17{position:relative;width:1024px;height:768px;flex:none;background-size:100% 100%;image-rendering:pixelated;color:#E9DDBB;font-family:"Cubic11","Cubic11","Noto Sans TC",sans-serif;box-shadow:0 0 0 5px #141C22,14px 14px 0 5px rgba(0,0,0,.5)}
@@ -5781,10 +5792,93 @@ window.addEventListener('keydown',e=>{if(NB&&NB.pk18&&(e.key==='Escape'||e.key==
 body.gpOn .gpLbl{display:inline-block}body.gpOn .nbBtn kbd,body.gpOn #pReady kbd,body.gpOn #fReady kbd{display:none}
 .nbBtn .gpLbl{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);margin:0}`;document.head.appendChild(st)}
 setInterval(()=>{try{document.querySelectorAll('.nbBtn').forEach(b=>{if(!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">⊟ SELECT</span>')});
-  ['pReady','fReady'].forEach(id=>{const b=$(id);if(b&&!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">≡ START ×2</span>')});
+
   document.querySelectorAll('#np13 .npGo,#np13 .key,#eAgain,#gdOk,.slGo,#dGo').forEach(b=>{if(!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">Ⓐ</span>')});
   document.querySelectorAll('#eLobby,.pplBack').forEach(b=>{if(!b.querySelector('.gpLbl'))b.insertAdjacentHTML('beforeend','<span class="gpLbl">Ⓑ</span>')});
   const nb=$('nb');if(nb&&nbIsOpen()){const f=nb.querySelector('.nbFoot,.nbHint,.nbKeys');if(f&&!f.querySelector('.gpLbl'))f.insertAdjacentHTML('beforeend','<span class="gpLbl">十字鍵選擇・Ⓐ 打開・Ⓑ 返回／闔上・LB/RB 換書籤</span>')}}catch(e){}},400);
+
+/* ===== fix19：跳過教學、按鍵提示分流、電話確認、全裝置縮放 ===== */
+
+/* ---------- 1. 跳過教學：教學對話全部關掉，手帳直接可用 ---------- */
+const skip19=()=>typeof S!=='undefined'&&S&&S.tutOn===false;
+setInterval(()=>{if(!skip19())return;
+  if(!S.skip19){S.skip19=1;S.tips=Object.assign(S.tips||{},{gift:1,inv:1,post:1});S.nbFound=1;S.seenTut19=1;
+    try{tutClasses()}catch(e){}}
+  // 未來第 1 年：手帳按鈕在跳過時還沒畫出來 → 補畫
+  try{if(S.phase==='year'&&S.half==='future'){const V=$('fxView'),h=V&&V.querySelector('.nbHud');if(V&&(!h||!h.querySelector('.nbBtn')))nbHud('f')}}catch(e){}},300);
+{const _it=introTick;introTick=function(){if(skip19())return;return _it.apply(this,arguments)}}
+{const _fd=futDone;futDone=function(){if(skip19()&&S.year===1){S.nbGlow=1;return nbWarp()}return _fd.apply(this,arguments)}}
+{const _w=nbWarp;nbWarp=function(){if(skip19()&&S.year===1){const st=story;story=(l,d)=>{d&&d()};try{return _w.apply(this,arguments)}finally{story=st}}return _w.apply(this,arguments)}}
+/* 教學性質的一次性對話：跳過教學就不播 */
+{const TUT19=/（(WASD|E／A|按 [0-9]|在路標按 E|外來種：|伴手禮可以|跟村民聊天|工具列出現|到棲地旁|想做的事都做完)/;
+ const _st=story;story=function(l,d){if(skip19()&&Array.isArray(l)&&l.some(x=>x&&TUT19.test(String(x[1]||''))&&!/殘影石像/.test(String(x[1]||'')))&&!l.some(x=>/殘影石像|女神|萬獸/.test(String(x[1]||'')))){d&&setTimeout(d,0);return}return _st.apply(this,arguments)}}
+
+/* ---------- 2. 按鍵提示：接手把只顯示手把、沒接只顯示鍵盤 ---------- */
+const TXT19=[[/E／A／點一下/g,'E／點一下','Ⓐ／點一下'],[/E／A：/g,'E：','Ⓐ：'],[/WASD／左搖桿/g,'WASD','左搖桿'],[/WASD／方向鍵、左下搖桿，或點地圖/g,'WASD／方向鍵，或點地圖','左搖桿'],[/WASD／方向鍵、搖桿，或點地圖/g,'WASD／方向鍵，或點地圖','左搖桿']];
+function txt19(){const gp=document.body.classList.contains('gpOn');const root=$('stage')||document.body;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.__o19&&n.nodeValue!==n.__v19){n.__o19=null}const o=n.__o19||n.nodeValue;if(!n.__o19&&!/E／A|搖桿/.test(o))continue;
+    if(n.parentElement&&n.parentElement.closest('#gpDiag,.cvHow,#keyHelp,.kHelp'))continue;
+    if(!n.__o19)n.__o19=o;let t=n.__o19;TXT19.forEach(([re,kb,g])=>{t=t.replace(re,gp?g:kb)});if(n.nodeValue!==t){n.nodeValue=t;n.__v19=t}}
+  // 手把提示：沒接手把時全部收起來
+  document.querySelectorAll('.gpOnly19').forEach(el=>el.style.display=gp?'':'none')}
+setInterval(txt19,250);
+{const st=document.createElement('style');st.textContent=`
+#game .pxKeys,#game .pxKeysGP{max-width:calc(50% - 270px)!important;white-space:normal!important;font-size:12px!important;line-height:1.7!important;padding:3px 10px!important;bottom:18px!important}
+#game .pxKeysGP{max-width:calc(50% - 340px)!important}
+#game .pxKeysGP .gb{width:19px;height:19px;min-width:19px;font-size:11px;border-width:1.5px;box-shadow:0 1px 0 #1F1E1C}
+#game .pxKeysGP .gb.wide{width:auto;min-width:22px;padding:0 4px;font-size:10px;border-radius:5px!important}
+body.gpOn #game .pxKeys,body.coarse19:not(.gpOn) #game .pxKeys{display:none!important}
+body:not(.gpOn) #game .pxKeysGP,body:not(.gpOn) .gpHint,body:not(.gpOn) .gbx,body:not(.gpOn) .gpLbl{display:none!important}
+/* 電話確認框 */
+.b19Cf{position:absolute;inset:0;z-index:40;background:rgba(10,12,16,.62);display:flex;align-items:center;justify-content:center}
+.b19Box{width:520px;background:#E9DDBB;color:#2A1A10;border:5px solid #141C22;box-shadow:10px 10px 0 rgba(0,0,0,.5);padding:22px 28px;text-align:center;image-rendering:pixelated}
+.b19T{font-size:28px;color:#8C2A1E;margin-bottom:12px;letter-spacing:2px}
+.b19Sp{display:flex;align-items:center;justify-content:center;gap:16px;background:#D6C79F;border:3px solid #6B4C2E;padding:10px;margin:0 auto 10px;width:max-content}
+.b19Sp b{display:block;font-size:24px;text-align:left}.b19Sp small{display:block;font-size:17px;color:#6B4C2E;text-align:left}
+.b19Box p{font-size:17px;line-height:1.6;margin:6px 0 16px}
+.b19Btns{display:flex;gap:16px;justify-content:center}
+.b19Btns button{font:inherit;font-size:21px;padding:10px 22px;border:4px solid #141C22;cursor:pointer;box-shadow:4px 4px 0 #141C22;display:flex;gap:8px;align-items:center}
+.b19No{background:#B8AE90;color:#2A1A10}.b19Ok{background:#B83A2D;color:#FBF3DD}
+.b19Btns button.gpFocus,.b19Btns button:focus-visible{outline:4px solid #FFD84D;outline-offset:2px}
+.b19Btns kbd{font-size:12px;background:#1F1E1C;color:#F6DEB8;padding:1px 6px}
+body.gpOn .b19Btns kbd{display:none}
+/* 全裝置縮放 */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+#stage{will-change:transform}
+body.rot19 #cv17 .cvBox{width:min(100vh,177.78vw)!important}
+body.rot19 #cv17,body.rot19 .warpFlash{inset:auto!important;left:0!important;top:0!important;width:100vh!important;height:100vw!important;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+#fs19{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:9500;display:none;width:44px;height:44px;border:3px solid #141C22;background:#E9DDBB;color:#2A1A10;font:900 20px/1 "Cubic11",sans-serif;box-shadow:3px 3px 0 #141C22;opacity:.85}
+body.touch19:not(.fs19) #fs19{display:block}
+body.rot19 #fs19{right:auto;left:max(8px,env(safe-area-inset-left));top:auto;bottom:max(8px,env(safe-area-inset-bottom))}`;document.head.appendChild(st)}
+/* Esc／手把 B：確認框開著時只關確認框，不關電話亭 */
+{const _ci=closeIn;closeIn=function(root){if(typeof B14!=='undefined'&&B14.cfOpen&&UI.booth){B14.cfOpen=null;try{sfx('pop')}catch(e){}const M=$('fxModal');if(M)booth14(M);return true}return _ci.apply(this,arguments)}}
+
+/* ---------- 3. 固定邏輯解析度 1920×1080 ＋ 動態縮放（手機直放自動轉成橫向畫面） ---------- */
+window.ROT19=false;
+const touch19=()=>matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+function fit19(){const stg=$('stage');if(!stg)return;const vv=window.visualViewport;const W=Math.round(vv?vv.width:innerWidth),H=Math.round(vv?vv.height:innerHeight);
+  const tc=touch19();document.body.classList.toggle('touch19',tc);document.body.classList.toggle('coarse19',matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
+  const rot=tc&&H>W*1.08;window.ROT19=rot;document.body.classList.toggle('rot19',rot);
+  if(rot){const k=Math.min(W/1080,H/1920),w=1080*k,h=1920*k;stg.style.left='0px';stg.style.top='0px';
+    stg.style.transform=`translate(${((W+w)/2).toFixed(2)}px,${((H-h)/2).toFixed(2)}px) rotate(90deg) scale(${k.toFixed(5)})`}
+  else{const k=Math.min(W/1920,H/1080);stg.style.left=((W-1920*k)/2).toFixed(2)+'px';stg.style.top=((H-1080*k)/2).toFixed(2)+'px';stg.style.transform=`scale(${k.toFixed(5)})`}
+  document.body.classList.toggle('fs19',!!document.fullscreenElement)}
+addEventListener('resize',fit19);addEventListener('orientationchange',()=>setTimeout(fit19,250));
+if(window.visualViewport){visualViewport.addEventListener('resize',fit19);visualViewport.addEventListener('scroll',fit19)}
+document.addEventListener('fullscreenchange',()=>setTimeout(fit19,100));
+setTimeout(fit19,0);setTimeout(fit19,600);
+/* 把螢幕座標換成元素裡的邏輯座標（直放旋轉時也正確） */
+function lp19(el,e,LW){const r=el.getBoundingClientRect();
+  if(window.ROT19){const k=r.height/LW;return[(e.clientY-r.top)/k,(r.right-e.clientX)/k]}
+  const k=r.width/LW;return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]}
+/* 手機：全螢幕按鈕（Android 會順便鎖成橫向） */
+{const b=document.createElement('button');b.id='fs19';b.title='全螢幕';b.textContent='⛶';document.body.appendChild(b);
+  b.onclick=async()=>{try{const de=document.documentElement;await (de.requestFullscreen?de.requestFullscreen({navigationUI:'hide'}):de.webkitRequestFullscreen&&de.webkitRequestFullscreen());}catch(e){}
+    try{await screen.orientation.lock('landscape')}catch(e){}setTimeout(fit19,300)}}
+/* 防止雙擊、雙指縮放把畫面放大 */
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>{if(touch19())e.preventDefault()},{passive:false});
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
