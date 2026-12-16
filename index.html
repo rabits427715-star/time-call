@@ -3009,10 +3009,10 @@ function ensureHot(){pmEnsure();S.hot=S.hot||[];const r=rng(S.ci*31+S.py*7+S.act
   for(let sp=0;sp<S.act;sp++){if(S.hot.some(h=>h.sp===sp))continue;const hb=PM.hab[sp],th=SP(sp).th;
     const spot=(rmin,rmax)=>{for(let k=0;k<700;k++){const a=r()*Math.PI*2,d=rmin+r()*(rmax-rmin+k/90);const x=Math.round(hb.x+Math.cos(a)*d),y=Math.round(hb.y+Math.sin(a)*d*.8);
         if(x<2||y<3||x>=MW-2||y>=MH-1)continue;const g=PM.g[y][x];if(!(g[0]==='g'||g==='m'||g==='d'))continue;if(PM.blk[y][x]||!reachOK(x,y)||taken.has(x+','+y))continue;
-        if([...taken].some(s=>{const [a2,b2]=s.split(',').map(Number);return Math.hypot(a2-x,b2-y)<2.5}))continue;
+        if([...taken].some(s=>{const [a2,b2]=s.split(',').map(Number);return Math.hypot(a2-x,b2-y)<4}))continue;if(Math.hypot(hb.x-x,hb.y+.4-y)<2.5)continue;if(k<600&&PM.objs.some(o=>o.k==='deco'&&o.img==='mail'&&Math.hypot(o.x-x,o.y-y)<3))continue;
         if(PM.objs.some(o=>o.x===x&&o.y===y))continue;if(k<650&&[...(PM.stamps||[]),...(PM.posts||[])].some(q=>Math.hypot(q.x-x,q.y-y)<2.5))continue;taken.add(x+','+y);return{x,y}}return{x:hb.x,y:hb.y+1}};
-    S.ev[sp].forEach((e,ei)=>{if(e.k==='x'){const p=spot(3,8);e.mx=p.x;e.my=p.y;e.prop=pick(['fcar','fruin','fobelisk','fglowrock','fpillar']);return}
-      const tk=e.k==='p'?th[0]:(th[1]||th[0]);const a=ACT_OF[tk]||'clean';const p=spot(2,6);e.mx=p.x;e.my=p.y;
+    S.ev[sp].forEach((e,ei)=>{if(e.k==='x'){const p=spot(5,10);e.mx=p.x;e.my=p.y;e.prop=pick(['fcar','fruin','fobelisk','fglowrock','fpillar']);return}
+      const tk=e.k==='p'?th[0]:(th[1]||th[0]);const a=ACT_OF[tk]||'clean';const p=spot(3,8);e.mx=p.x;e.my=p.y;
       S.hot.push({id:'h'+sp+'_'+ei,sp,ei,k:e.k,tk,act:a,x:p.x,y:p.y,fixed:false})});
   }}
 const hotOf=(sp,ei)=>(S.hot||[]).find(h=>h.sp===sp&&h.ei===ei);
@@ -4931,7 +4931,7 @@ function booth14(M){const files=S.clues.filter(c=>c.sp<S.act&&!S.sp[c.sp].vu);co
   try{const g=$('b14Go');if(g){if(GP.focus)GP.focus.classList.remove('gpFocus');gpSetFocus(g,gpItems(M))}}catch(e){}}
 addEventListener('keydown',e=>{if(typeof UI==='undefined'||UI.booth!=='call')return;if(e.key==='Enter'){const b=$('b14Go');if(b){b.click();e.preventDefault();e.stopImmediatePropagation()}}},true);
 
-const ART15_SRC={"endKing":"i/2a845e33.jpg","endFail":"i/d29900f9.jpg","endWin":"i/5d818a57.jpg","proCallW":"i/5e153b68.jpg","qi_mag": "i/a1aec756.png", "qi_film": "i/d91f2d04.png", "qi_tray": "i/23cb0d69.png", "qi_phone": "i/a94b0024.png", "qi_pin": "i/7d0deac7.png", "qi_box": "i/669a9c1c.png", "qi_chk": "i/33d51219.png", "qi_crs": "i/8ed29e78.png", "qi_paw": "i/769fc5e1.png", "qi_stamp": "i/7da97e28.png", "qi_tree": "i/27273284.png", "qi_trash": "i/92e845b6.png", "qi_cage": "i/43fd7e1c.png", "qi_seed": "i/56841939.png", "qi_log": "i/5d38a805.png", "qi_glass": "i/68e306ca.png","endNote": "i/510bae40.jpg", "callBooth": "i/a50dc7c9.jpg","pro1": "i/8c658ee2.jpg", "pro2": "i/89b1baf2.jpg", "pro3": "i/d32be59f.jpg", "pro4": "i/73e9c152.jpg", "godA": "i/70e35dc8.jpg", "kingA": "i/9fa0861c.jpg","idcard": "i/eb6ab659.png"};const A15U=k=>ART15_SRC[k]||"";
+const ART15_SRC={"endKing":"i/2a845e33.jpg","endFail":"i/d29900f9.jpg","endWin":"i/8aafca96.jpg","proCallW":"i/5e153b68.jpg","qi_mag": "i/a1aec756.png", "qi_film": "i/d91f2d04.png", "qi_tray": "i/23cb0d69.png", "qi_phone": "i/a94b0024.png", "qi_pin": "i/7d0deac7.png", "qi_box": "i/669a9c1c.png", "qi_chk": "i/33d51219.png", "qi_crs": "i/8ed29e78.png", "qi_paw": "i/769fc5e1.png", "qi_stamp": "i/7da97e28.png", "qi_tree": "i/27273284.png", "qi_trash": "i/92e845b6.png", "qi_cage": "i/43fd7e1c.png", "qi_seed": "i/56841939.png", "qi_log": "i/5d38a805.png", "qi_glass": "i/68e306ca.png","endNote": "i/510bae40.jpg", "callBooth": "i/a50dc7c9.jpg","pro1": "i/8c658ee2.jpg", "pro2": "i/89b1baf2.jpg", "pro3": "i/d32be59f.jpg", "pro4": "i/73e9c152.jpg", "godA": "i/70e35dc8.jpg", "kingA": "i/9fa0861c.jpg","idcard": "i/eb6ab659.png"};const A15U=k=>ART15_SRC[k]||"";
 /* =====================================================================
    萬獸之王分階段・女神斧頭祝福・外來種收購・命運拉霸・開場四格
    ===================================================================== */
@@ -5204,7 +5204,7 @@ Object.assign(ART16_SRC,{"u_plq_f": "i/ffc76ebd.png", "u_mini_f": "i/3101eb9b.pn
  #pMain,#fScene{outline:none!important;box-shadow:none!important;border-color:transparent!important;background:transparent!important}
  `;const st=document.createElement('style');st.id='ui16';st.textContent=css;document.head.appendChild(st)}
 
-Object.assign(ART15_SRC,{"eggCG": "i/3871abe0.jpg", "loc_raccoon": "i/a6fe3470.jpg", "qi_talk": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACe0lEQVR4Xu3cv04UURTH8cFY8wTGQjuKrayMT0BlrA0FpRVvwPoGVpYWxtpQWVptrKy2IIQEQwgFIVT7AlCQrGfJ3HDO3nvnd2f5flpm/7An97t3ZgJdBwAAAAAY1Nagr1bI7uTFbaGnCvk1vyz+eT0LvQMUxwDEnotf381m5+DjW/fjHjo/v1r7sV3XLdNXKkesADEGIFb8Wz1XaocTzU5mah51NPvXe0w0TawAMQYg1kSCojuc2nnJYdPkyRErQIwBiI3mRKzl7ORgBYgxADFZgqI7n7F4/+6VfauPXjtiBYgxALHqCUpd27G+/PhT/GN4kIJmsQLEGIBYsQSlUnM0+x36FRfXJ6HjU/Y+fOr9UWtpYgWIMQCxrATZ7ERTU9v3n197X8KmqYUcsQLEGIBY+I5YNDuldjU11MgRd8RGhgSJuRK0SdnxnLjZ3dHpxU1oRMcXi+Xx3JQfARIklkzQU8iOJ0c7L7d7D7OpsTzZsVgBYgxAzHUtqOWTqSGVyg4JaggJEnMlCPdSO6Ku+/9ns+yCRoYEiVVPUOrmeOqOlaV6rGV3PukErY8VIMYAxKonaOxWdzX9/yRkNU2xHRErQIwBiLkuR3t2LJvE7r48J1b20r3neIsVIMYAxMI35Q+n+6G3/HryJnR8KWfzv6Gn+jz9tjw+mpEcrAAxBiDmSpBlv/GjObJKpSmaGkuVHXZBDSFBYuEE1cjRkFrIDglqCAkSy0pQyzmyqbGGPMnyYAWIMQCxrARFT8pSWaihtdSksALEGIBYOEGe7IxlB9ICVoAYAxBzJSiVHVKTjxUgxgDEXAlKXfMZy8lOy1gBYgwAAAAAAAAAGMgd8VLNoseDYRkAAAAASUVORK5CYII=", "id_生態建築師": "i/ff99259a.png", "id_環境調查員": "i/090ef096.png", "id_調查記者": "i/f15bef00.png", "id_野生動物獸醫": "i/2800df67.png", "id_環境律師": "i/b1d718f6.png", "id_都市規劃師": "i/06685150.png", "boothN": "i/66b2b3c6.jpg", "loc_coypu": "i/d35e9f0c.jpg", "loc_lionfish": "i/db7f208e.jpg"});
+Object.assign(ART15_SRC,{"eggCG": "i/a6d54788.jpg", "loc_raccoon": "i/4290b2f2.jpg", "qi_talk": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACe0lEQVR4Xu3cv04UURTH8cFY8wTGQjuKrayMT0BlrA0FpRVvwPoGVpYWxtpQWVptrKy2IIQEQwgFIVT7AlCQrGfJ3HDO3nvnd2f5flpm/7An97t3ZgJdBwAAAAAY1Nagr1bI7uTFbaGnCvk1vyz+eT0LvQMUxwDEnotf381m5+DjW/fjHjo/v1r7sV3XLdNXKkesADEGIFb8Wz1XaocTzU5mah51NPvXe0w0TawAMQYg1kSCojuc2nnJYdPkyRErQIwBiI3mRKzl7ORgBYgxADFZgqI7n7F4/+6VfauPXjtiBYgxALHqCUpd27G+/PhT/GN4kIJmsQLEGIBYsQSlUnM0+x36FRfXJ6HjU/Y+fOr9UWtpYgWIMQCxrATZ7ERTU9v3n197X8KmqYUcsQLEGIBY+I5YNDuldjU11MgRd8RGhgSJuRK0SdnxnLjZ3dHpxU1oRMcXi+Xx3JQfARIklkzQU8iOJ0c7L7d7D7OpsTzZsVgBYgxAzHUtqOWTqSGVyg4JaggJEnMlCPdSO6Ku+/9ns+yCRoYEiVVPUOrmeOqOlaV6rGV3PukErY8VIMYAxKonaOxWdzX9/yRkNU2xHRErQIwBiLkuR3t2LJvE7r48J1b20r3neIsVIMYAxMI35Q+n+6G3/HryJnR8KWfzv6Gn+jz9tjw+mpEcrAAxBiDmSpBlv/GjObJKpSmaGkuVHXZBDSFBYuEE1cjRkFrIDglqCAkSy0pQyzmyqbGGPMnyYAWIMQCxrARFT8pSWaihtdSksALEGIBYOEGe7IxlB9ICVoAYAxBzJSiVHVKTjxUgxgDEXAlKXfMZy8lOy1gBYgwAAAAAAAAAGMgd8VLNoseDYRkAAAAASUVORK5CYII=", "id_生態建築師": "i/ff99259a.png", "id_環境調查員": "i/090ef096.png", "id_調查記者": "i/f15bef00.png", "id_野生動物獸醫": "i/2800df67.png", "id_環境律師": "i/b1d718f6.png", "id_都市規劃師": "i/06685150.png", "boothN": "i/66b2b3c6.jpg", "loc_coypu": "i/de2870f7.jpg", "loc_lionfish": "i/b3e1b6d3.jpg"});
 Object.assign(ART15_SRC,{"cover": "i/a384aced.jpg", "idcard": "i/bbdb4e4f.png"});
 const A24={"btnD": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGIAAAAcCAYAAACajWq/AAAA6ElEQVR4Xu3aMQ6CMBiG4da4O3gZDuHM5A1cGR25gjfwCNzJiURPUNNGSAs4tv0S3mfSCcKLfxNb27Sdibj4C7Kz0xWOvw/ufjlnvypS/TBOL749GGPc6z31QEnRy+9Cgcf1NF+/H8aS97JbywnkfxFEqGD5wq9mEmtFfltTZ3NxuD0/+e9mp+JlIJaMJtRDCBGEEEEIEYQQQQgRhBBBCBGEEEEIEYQQQQgRhBBBCBGEELG5H/HvP3PkswrBnnUdyWhim7Sc5bO2TduFszVEKC+ePn40+dNmjpFUVThg5vkY8/E/FBWe+xcOdidJfMhe+wAAAABJRU5ErkJggg==", "icon": "i/fde31fad.png"};
 Object.assign(ART15_SRC,{"pro1w": "i/eb2d7f5a.jpg", "noteG": "i/9dd17a4b.jpg", "proFar": "i/7dbcf36f.jpg"});
@@ -5691,7 +5691,7 @@ function bare18(x,y){const i=A18I('bare'+(((x*5+y*11)%4)+4)%4,2.2);return i&&i.c
   L.forEach(h=>{const hb=PM.hab[h.sp];let best=null;
     for(let y=hb.y-9;y<=hb.y+9;y++)for(let x=hb.x-11;x<=hb.x+11;x++){if(x<3||y<3||x>=MW-3||y>=MH-2)continue;const g=PM.g[y][x];if(!(g[0]==='g'||g==='m'))continue;
       if(PM.blk[y][x]||PM.objs.some(o=>Math.abs(o.x-x)<=1&&Math.abs(o.y-y)<=1))continue;if(typeof reachOK==='function'&&!reachOK(x,y))continue;
-      if((S.hot||[]).some(q=>q!==h&&Math.hypot(q.x-x,q.y-y)<(q.act==='plant'?5:2.5)))continue;if([...(PM.stamps||[]),...(PM.posts||[])].some(q=>Math.hypot(q.x-x,q.y-y)<3))continue;
+      if((S.hot||[]).some(q=>q!==h&&Math.hypot(q.x-x,q.y-y)<(q.act==='plant'?5:4)))continue;if([...(PM.stamps||[]),...(PM.posts||[])].some(q=>Math.hypot(q.x-x,q.y-y)<3))continue;
       let road=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=PM.g[y+dy][x+dx];if(c==='R'||c==='d'||c==='p'||c==='w'||c==='b')road=true}if(road)continue;let cliff=false;for(let dy=-3;dy<=3&&!cliff;dy++)for(let dx=-3;dx<=3;dx++){const c=PM.g[y+dy]&&PM.g[y+dy][x+dx];if(c==='X'){cliff=true;break}}if(cliff)continue;
       const n=trees.filter(o=>Math.hypot(o.x-x,o.y-y)<3).length;if(n<3)continue;const sc=n-Math.hypot(x-hb.x,y-hb.y)*.35;if(!best||sc>best.s)best={x,y,s:sc}}
     h.mv18=1;if(best){h.x=best.x;h.y=best.y;const e=S.ev[h.sp]&&S.ev[h.sp][h.ei];if(e){e.mx=best.x;e.my=best.y}}})}catch(e){}}}
@@ -6023,7 +6023,7 @@ function spread19(){if(!S||S.phase!=='year'||!PM||!PM.objs)return;
   // 未來線索點只在每年一開始（未來端）調整，之後就不動，才能和筆記本對得上
   (S.hot||[]).forEach(h=>taken.push(h));
   (S.opps||[]).forEach(o=>{if(o.x!=null)taken.push(o)});
-  (S.gifts||[]).forEach(g=>{if(!g.got)mv(g,3.2)});(S.trash||[]).forEach(t=>{if(!t.got)mv(t,2.8)})}
+  (S.gifts||[]).forEach(g=>{if(!g.got)mv(g,4)});(S.trash||[]).forEach(t=>{if(!t.got)mv(t,3.5)})}
 setInterval(()=>{try{spread19()}catch(e){}},400);
 
 /* ---------- 10. 區公所／獸醫小屋：進門就說清楚要做什麼，並用箭頭指出來 ---------- */
@@ -6238,6 +6238,25 @@ function guideLock25(){try{return S&&S.half==='past'&&S.phase==='year'&&S.guideY
 function guideToast25(){if(S.guideTY===S.year)return;S.guideTY=S.year;try{toast('<b>先去廣場找嚮導聊聊吧</b>',2200)}catch(e){}}
 /* 棲地裝飾石頭縮小一點（仍用原圖的高解析版本） */
 {const _ai3=A18I;A18I=function(k,s){const i=_ai3(k,s);if(i&&/^r[ftp]_(rk\d|rmoss|rdome)$/.test(k))i.s=1.1;return i}}
+
+/* ===== fix27：日報「因果連動」可摺疊，避免把「翻到下一年」擠出畫面 ===== */
+{const st=document.createElement('style');st.textContent=`
+.npBox.board .npNote{margin:10px 4px 4px;padding:6px 10px 5px 12px;font-size:16px}
+.npBox.board .npNote img{left:auto;right:10px;top:-12px;width:20px}.npBox.board .npNote b{display:inline}.npBox.board .npNote span{display:block}
+.npBox.board .npNote.cf27{display:none}
+.npBox.board.open27 .npNote.cf27{display:block}
+.npBox.board.open27 .np27L{max-height:260px;overflow-y:auto;padding-right:4px}
+.np27T{display:block;width:100%;margin:8px 0 2px;padding:6px 10px;font:900 16px "Cubic11","Cubic11","Noto Sans TC",sans-serif;color:#FFF0D2;background:#5A3418;border:2px solid #3A2012;cursor:pointer}
+.np27T:hover{background:#7A4A24}
+.np13 .npSheet{max-height:calc(100% - 10px)}`;document.head.appendChild(st)}
+const NP27_SHOW=2;
+function np27(){const box=document.querySelector('#np13 .npBox.board');if(!box||box.dataset.c27)return;box.dataset.c27=1;
+  const notes=[...box.querySelectorAll('.npNote')];if(notes.length<=NP27_SHOW)return;
+  const L=document.createElement('div');L.className='np27L';notes[0].before(L);notes.forEach((n,i)=>{L.appendChild(n);if(i>=NP27_SHOW)n.classList.add('cf27')});
+  const b=document.createElement('button');b.className='np27T';L.after(b);
+  const set=o=>{box.classList.toggle('open27',o);b.textContent=o?'收起 ▴':`展開全部（還有 ${notes.length-NP27_SHOW} 則）▾`;S._np27=o?S.year:null};
+  b.onclick=e=>{e.stopPropagation();set(!box.classList.contains('open27'))};set(S._np27===S.year)}
+{const _ss=showSettle;showSettle=function(){const r=_ss.apply(this,arguments);try{np27()}catch(e){}return r}}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
