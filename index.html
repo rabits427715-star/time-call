@@ -2875,7 +2875,7 @@ function buildPastDOM(){$('pMain').innerHTML=`<div id="pxView" class="pxView"><c
   if(!PM.raf)PM.raf=requestAnimationFrame(pxLoop);
 }
 addEventListener('keydown',e=>{if(!S||myView()!=='past'||!PM)return;const k=nk(e);if(k==='e'||k===' '){e.preventDefault();PM.action&&PM.action()}if(['1','2','3'].includes(k)){UI.tool=+k-1;lastSig='';onState(null)}});
-const blocked=(px,py)=>{const tx=Math.floor(px/TS),ty=Math.floor(py/TS);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;if(S&&S.phase==='restored'&&PM.rblk25)return PM.rblk25[ty][tx];if(PM.blk[ty][tx]&&!passTree(tx,ty))return true;
+const blocked=(px,py)=>{const tx=Math.floor(px/TS),ty=Math.floor(py/TS);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;if(S&&S.phase==='restored'&&PM.rblk25)return PM.rblk25[ty][tx];if(guideLock25()&&PM.town&&Math.hypot(tx-PM.town.x,ty-PM.town.y)>15){guideToast25();return true}if(PM.blk[ty][tx]&&!passTree(tx,ty))return true;
   if((S.planted||[]).some(p=>p.grown&&p.x===tx&&p.y===ty))return true;return false};
 const treeAt0=(tx,ty)=>PM.objs.find(o=>(o.k==='tree'||o.k==='pine'||o.canopy||(o.k==='deco'&&['pine','wtree','fruit'].includes(o.img)))&&!o.edge&&o.x===tx&&o.y===ty&&!(S.chopped||[]).includes(o.id))||((S.planted||[]).find(p=>p.grown&&p.x===tx&&p.y===ty&&!p.cut)?{k:'tree',planted:true,x:tx,y:ty}:null);
 const treeAt=(tx,ty)=>treeAt0(tx,ty)||(PM.g[ty]&&PM.g[ty][tx]==='F'?[[1,0],[-1,0],[0,-1],[1,-1],[-1,-1]].map(([a,b])=>PM.objs.find(o=>o.canopy&&o.x===tx+a&&o.y===ty+b&&!(S.chopped||[]).includes(o.id))).find(Boolean)||null:null);
@@ -2973,6 +2973,7 @@ function pxLoop(now){PM.raf=requestAnimationFrame(pxLoop);const dt=Math.min(.05,
   }
   if(!PM.mmT||now-PM.mmT>120){PM.mmT=now;drawMini('pxMini','p',p)}
   if(S.phase==='restored')pr=null;
+  if(pr&&guideLock25()&&/快速移動/.test(pr.t))pr={t:'先去廣場找嚮導聊聊，才能用路標移動'};
   PM.action=pr&&pr.go?()=>{const g=pr.go;PM.action=null;g()}:null;
   const el=$('pxPrompt');if(pr){if(el.dataset.t!==pr.t){el.dataset.t=pr.t;el.textContent=pr.t}el.style.left=(p.x-cam.x)+'px';el.style.top=(p.y-cam.y-80)+'px';el.className='pxPrompt on'+(pr.go?' go':'')}else{el.className='pxPrompt';el.dataset.t='';el.textContent=''}
   $('pxAct').classList.toggle('on',!!(pr&&pr.go));
@@ -3047,7 +3048,7 @@ function fmGround(){const F=FART;if(!F.fg0)return;const gnd=cv(MW*TS,MH*TS),x=gn
 /* 2036 的世界：把 1986 的狀態轉成廢墟版本 */
 function futureObjects(){const F=FART,L=[];
   PM.objs.forEach(o=>{let img=null,dx=0;
-    if(o.k==='tree'||o.k==='pine'){if(o.road)img=A10('rstump')||F.fdead0;else if(o.edge)img=F.fdead1;else if((S.chopped||[]).includes(o.id))img=(o.x+o.y)%2?F.fdead0:F.fdead1;else img=(o.x*3+o.y)%4===0?F.fdead0:(o.x+o.y)%2?F.ftree0:F.ftree1}
+    if(o.k==='tree'||o.k==='pine'){if(o.road)img=F.fdead0||A10('rstump');else if(o.edge)img=F.fdead1;else if((S.chopped||[]).includes(o.id))img=(o.x+o.y)%2?F.fdead0:F.fdead1;else img=(o.x*3+o.y)%4===0?F.fdead0:(o.x+o.y)%2?F.ftree0:F.ftree1}
     else if(o.k==='house')img=[F.fh0,F.fh1,F.fshop,F.fh0][o.v||0];else if(o.k==='hall')img=F.fhall;
     else if(o.k==='bush')img=(o.x+o.y)%2?F.fbush0:F.fbush1;else if(o.k==='rock')img=(o.x+o.y)%2?F.frocks:F.frock;
     else if(o.k==='sign'){if(o.hab<S.act)img=F.fsign}
@@ -3351,6 +3352,9 @@ function genMap(){const seed=S.ci*7919+S.py;const r=rng(seed);
     if(nearF&&t<.55){add({k:t<.35?'tree':'pine',v:r()<.5?0:1,x,y});blk[y][x]=true}
     else if(grove>.62&&t<.22){add({k:'tree',v:r()<.5?0:1,x,y});blk[y][x]=true}
     else if(grove>.55&&t<.3){add({k:'bush',x,y})}else if(t<.012){add({k:'rock',x,y});blk[y][x]=true}else if(t<.03)add({k:'deco',img:r()<.5?'mush':'tuft',x,y})}
+  // 路標周圍不准長樹／灌木／樹冠，免得把路標擋住
+  posts.forEach(q=>{for(let i=objs.length-1;i>=0;i--){const o=objs[i];if(!(o.k==='tree'||o.k==='pine'||o.k==='bush'||(o.k==='deco'&&(o.canopy||['mush','tuft','wtree','fruit','pine'].includes(o.img)))))continue;
+    if(Math.abs(o.x-q.x)<=1&&o.y>=q.y-1&&o.y<=q.y+2){objs.splice(i,1);if(g[o.y][o.x]!=='F'&&g[o.y][o.x]!=='w')blk[o.y][o.x]=false}}});
   // 棲地調查信箱（蓋章點）
   const stamps=hab.map((h,i)=>{for(const [dx,dy] of (h.aqua?[[0,-1],[1,-1],[-1,-1],[2,-1],[-2,-1],[1,0],[-1,0],[0,-2],[2,0],[-2,0]]:[[0,3],[1,3],[-1,3],[2,2],[-2,2],[0,4],[2,3],[-2,3],[3,1],[-3,1],[0,-3]])){const x=h.x+dx,y=h.y+dy;if(inb(x,y)&&!blk[y][x]&&g[y][x]!=='w'&&g[y][x]!=='F'&&g[y][x]!=='X'&&!objs.some(o=>o.x===x&&o.y===y)){add({k:'deco',img:h.aqua?'board':'mail',x,y,stamp:i});blk[y][x]=true;return{x,y}}}return{x:h.x,y:h.y+2}});
   // 河流、湖泊不能走（橋可以）
@@ -4502,7 +4506,7 @@ function talkBody(k){const i=PKEY.indexOf(k),t=tr(k);const opts=[];
     <div class="say">「${lineOf(k)}」</div>
     <div class="talkOps">${opts.map(([a,l])=>`<button class="tOpt" data-ta="${a}">▸ ${l}</button>`).join('')}<button class="tOpt" data-x="1">▸ 先這樣</button></div>`}
 function talkBind(M,k){M.querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>{const a=b.dataset.ta,i=PKEY.indexOf(k);
-  if(a==='rumor'){S.talked[i]=1;PM.talkN={n:PM.talkNpc||PM.npcs[i],t:performance.now()};UI.oppM=null;act({t:'rumor',i});if(k==='guide'&&tr('guide')>=3)setTimeout(extraRumor,2600);return}
+  if(a==='rumor'){S.talked[i]=1;if(k==='guide')S.guideY=S.year;PM.talkN={n:PM.talkNpc||PM.npcs[i],t:performance.now()};UI.oppM=null;act({t:'rumor',i});if(k==='guide'&&tr('guide')>=3)setTimeout(extraRumor,2600);return}
   if(a==='gos'){S.gos[k]=S.year;const tx=GOSSIP[k]()+(k!=='vet'?favLine(k):'');emote(k,'note');M.querySelector('.say').innerHTML=`「${esc(tx)}」`;b.remove();sfx('paper');return}
   if(a.startsWith('g:'))giveGift(k,a.slice(2))})}
 function giftOpts(k){return Object.keys(GIFT).filter(g=>(S.bag[g]||0)>0).map(g=>{const fav=S.favK[k]&&S.fav[k]===g;return ['g:'+g,`送他 ${gIc(g)} ${GIFT[g][1]}${fav?'（他最喜歡！信任 +2）':'（信任 +1）'}`]})}
@@ -6224,12 +6228,13 @@ setTimeout(()=>{try{egGrid25()}catch(e){}},1500);
   return _sr.apply(this,arguments)}}
 {const _rd=rest19Done;rest19Done=function(){if(PM.objs25){PM.objs=PM.objs25;PM.blk=PM.blk25;PM.objs25=null;PM.rblk25=null}return _rd.apply(this,arguments)}}
 /* 草原棲地＋過去蓋的建物（告示牌、動物通道、保護區入口與圍籬） */
-const I26C={};function I26(k){if(I26C[k])return I26C[k];if(!A26[k])return null;const i=new Image();i.src=A26[k];i.s=1.5;I26C[k]=i;return i.complete?i:i}
+const I26S={tunnel:.92,nboard:.75,pawgate:.89,fencec:.92};const I26C={};function I26(k){if(I26C[k])return I26C[k];if(!A26[k])return null;const i=new Image();i.src=A26[k];i.s=I26S[k]||1.5;I26C[k]=i;return i.complete?i:i}
 setTimeout(()=>{try{Object.keys(A26).forEach(I26)}catch(e){}},300);
-{const _dg2=drawGround;drawGround=function(x,cam,era){const r=_dg2.apply(this,arguments);try{const m=I26('meadow');if(!m||!m.complete||!PM||!PM.hab)return r;
-    PM.hab.forEach((h,i)=>{if(i>=S.act||h.zone!=='grass')return;if(era==='f'&&!(S.phase==='restored'||habState18(i)>=1))return;
-      const w=m.width*1.5*1.6,hh=m.height*1.5*1.6,sx=h.x*TS+TS/2-cam.x-w/2,sy=h.y*TS+TS/2-cam.y-hh/2;if(sx>PVW||sy>PVH||sx+w<0||sy+hh<0)return;
-      x.save();x.imageSmoothingEnabled=false;if(era==='f')x.globalAlpha=.9;x.drawImage(m,Math.round(sx),Math.round(sy),Math.round(w),Math.round(hh));x.restore()})}catch(e){}return r}}
+/* 草原地面貼圖已拿掉 */
+
+/* 過去：每年要先跟嚮導聊過，才能離開村子、用路標 */
+function guideLock25(){try{return S&&S.half==='past'&&S.phase==='year'&&S.guideY!==S.year&&!PM.room&&(PM.npcs||[]).some(n=>n.i===0)}catch(e){return false}}
+let GT25=0;function guideToast25(){const n=performance.now();if(n-GT25<2500)return;GT25=n;try{toast('<b>先去廣場找嚮導聊聊吧</b><br><small>聊過今年的情況，才能離開村子</small>',2200)}catch(e){}}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
