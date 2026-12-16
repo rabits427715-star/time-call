@@ -6407,6 +6407,71 @@ async function load27(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE27)
 {const _pi=pmInit;pmInit=function(){const r=_pi.apply(this,arguments);try{let x=PM.town.x-6,y=PM.town.y+1;for(const [dx,dy] of [[0,0],[-1,0],[0,-1],[-1,-1],[1,-1]]){const X=PM.town.x-6+dx,Y=PM.town.y+1+dy;const g=PM.g[Y]&&PM.g[Y][X];if(g&&g!=='w'&&!PM.objs.some(o=>(o.k==='house'||o.k==='hall'||(o.w&&o.h))&&Math.abs(o.x-X)<=2&&Y<=o.y&&Y>o.y-o.h)){x=X;y=Y;break}}PM.objs=PM.objs.filter(o=>!(Math.abs(o.x-x)<=0&&o.y===y));PM.objs.push({k:'deco',img:'statue',x,y,angel27:1});PM.blk[y][x]=true;PM.angel27={x,y}}catch(e){}return r}}
 {const _op=oppPrompt;oppPrompt=function(p){try{const a=PM&&PM.angel27;if(a&&S.phase==='year'&&Math.hypot(a.x*TS+TS/2-p.x,(a.y+.6)*TS-p.y)<TS*1.3&&!(PM.npcs||[]).some(n=>Math.hypot(n.x-p.x,n.y-p.y)<Math.min(TS*1.4,Math.hypot(a.x*TS+TS/2-p.x,(a.y+.6)*TS-p.y))))return {t:'E：在天使石像前存檔',go:()=>save27()}}catch(e){}return _op.apply(this,arguments)}}
 
+/* ===== 手把 START 提示改成「☰」選單鍵 ===== */
+{const _gb=gb;gb=function(n){if(n==='start'&&gpStyle()!=='ns')return '<span class="gb wide">☰</span>';return _gb.apply(this,arguments)}}
+try{TXT19.forEach(r=>{if(typeof r[2]==='string')r[2]=r[2].replace(/START/g,'☰')})}catch(e){}
+
+/* ===== 過去端「本年完成」按鈕用過去的木頭配色 ===== */
+{const st=document.createElement('style');st.textContent=`
+#game #pReady.ready{border:16px solid transparent!important;border-image:url(${A16U('u_trk_p')}) 28 30 fill / 16px 18px stretch!important;color:#3A2418!important;text-shadow:none!important}
+#game #pReady.ready kbd{background:#6B4020!important;color:#FFF0D2!important}`;document.head.appendChild(st)}
+
+/* ===== 過去的天使石像：移到廣場告示牌的左上方 ===== */
+{const _pi2=pmInit;pmInit=function(){const r=_pi2.apply(this,arguments);try{const T=PM.town;const old=PM.angel27;
+  const bd=PM.objs.filter(o=>o.k==='deco'&&o.img==='board').sort((a,b)=>Math.hypot(a.x-T.x,a.y-T.y)-Math.hypot(b.x-T.x,b.y-T.y))[0];
+  if(bd&&Math.hypot(bd.x-T.x,bd.y-T.y)<12){const ok=(X,Y)=>{const g=PM.g[Y]&&PM.g[Y][X];if(!g||g==='w'||g==='F'||g==='X')return false;return !PM.objs.some(o=>!o.angel27&&Math.abs(o.x-X)<=1&&Math.abs(o.y-Y)<=1&&!(o.k==='deco'&&['tuft','mush'].includes(o.img)))};
+    const C=[[-2,-1],[-2,0],[-3,-1],[-3,0],[-2,-2],[-1,-2],[-3,-2],[-4,0]].map(([dx,dy])=>[bd.x+dx,bd.y+dy]).find(([X,Y])=>ok(X,Y));
+    if(C&&old){const o=PM.objs.find(q=>q.angel27);PM.blk[old.y][old.x]=false;o.x=C[0];o.y=C[1];PM.blk[C[1]][C[0]]=true;PM.angel27={x:C[0],y:C[1]}}}}catch(e){}return r}}
+
+/* ===== 和村民的對話：改成跟獨白一樣的對話框；輪到你時才出現選項 ===== */
+{const st=document.createElement('style');st.textContent=`
+#pxOpp.tb27on{background:rgba(20,14,10,.25)!important;align-items:flex-end!important}
+#pxOpp .npcSay.tb27{position:absolute;bottom:128px;cursor:default}
+#pxOpp .tb27 .nsB{display:flex;flex-direction:column}
+#pxOpp .tb27 .tbHd{display:flex;align-items:center;gap:12px;font-size:15px;color:#6E5A44;margin-bottom:4px}
+#pxOpp .tb27 .tbHd .hearts{font-size:18px}
+#pxOpp .tb27 .stTx{font-size:22px;line-height:1.5;min-height:60px}
+#pxOpp .tb27 .tbOps{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+#pxOpp .tb27 .tbOps .tOpt{all:unset;box-sizing:border-box;display:block;cursor:pointer;font-size:20px;padding:5px 14px 5px 34px;position:relative;color:#3A2418;border-radius:2px}
+#pxOpp .tb27 .tbOps .tOpt::before{content:'';position:absolute;left:10px;top:50%;border:7px solid transparent;border-left:10px solid #B0302A;transform:translateY(-50%);opacity:0}
+#pxOpp .tb27 .tbOps .tOpt.sel,#pxOpp .tb27 .tbOps .tOpt.gpFocus,#pxOpp .tb27 .tbOps .tOpt:hover{background:rgba(233,181,63,.3)}
+#pxOpp .tb27 .tbOps .tOpt.sel::before,#pxOpp .tb27 .tbOps .tOpt.gpFocus::before,#pxOpp .tb27 .tbOps .tOpt:hover::before{opacity:1}
+#pxOpp .tb27 .tbOps .tOpt:disabled{opacity:.45;cursor:default}
+#pxOpp .tb27 .tbOps .tOpt em.tag{font-style:normal;margin-right:8px}
+#pxOpp .tb27 .tbOps .gI{height:22px;vertical-align:middle}
+#pxOpp .tb27 .tbNext{all:unset;align-self:flex-end;font-size:13px;opacity:.65;cursor:pointer;margin-top:6px}
+#pxOpp .tb27 .tbQ{font-size:15px;color:#8E7A5A;margin-bottom:4px}`;document.head.appendChild(st)}
+function tb27Build(M){const box=M.querySelector('.talkBox');if(!box)return;
+  const pt=box.querySelector('.talkHd .pt'),name=(box.querySelector('.talkHd h2')||{}).textContent||'',hearts=box.querySelector('.talkHd .hearts'),perks=[...box.querySelectorAll('small.perk')].map(e=>e.outerHTML).join(' ');
+  const say=box.querySelector('.say');const tip=box.querySelector('.nbTip');
+  const opts=[...box.querySelectorAll('.talkOps .tOpt,.giftRow .tOpt')];const quit=opts.find(b=>b.dataset.x);
+  M.classList.add('tb27on');
+  const w=document.createElement('div');w.className='npcSay story on tb27';
+  w.innerHTML=`<div class="nsP"><img class="tbPt" src="${pt?pt.src:''}" style="position:absolute;left:28px;top:24px;width:120px;height:120px;image-rendering:pixelated"><b class="tbNm">${esc(name)}</b></div>
+    <div class="nsB"><div class="tbHd">${hearts?hearts.outerHTML:''}${perks}</div><div class="tbQ" style="display:none">你要說什麼？</div><div class="stTx say"></div><div class="tbOps" style="display:none"></div><button class="tbNext">Ⓐ／E／點一下 繼續 ▶</button></div>`;
+  const O=w.querySelector('.tbOps');opts.forEach(b=>{b.classList.remove('sm');const t=b.firstChild;if(t&&t.nodeType===3)t.textContent=t.textContent.replace(/^\s*▸\s*/,'');O.appendChild(b)});if(!quit){const q=document.createElement('button');q.className='tOpt';q.dataset.x='1';q.textContent='先這樣';q.onclick=()=>{UI.oppM=null;lastSig='';onState(null)};O.appendChild(q)}
+  if(tip)w.querySelector('.stTx').insertAdjacentElement('afterend',tip);
+  box.replaceWith(w);
+  const tx=w.querySelector('.stTx'),nx=w.querySelector('.tbNext'),ptI=w.querySelector('.tbPt'),nm=w.querySelector('.tbNm'),Q=w.querySelector('.tbQ');
+  const npcPt=ptI.src,npcNm=nm.textContent;let typing=null,full='';const html=say?say.innerHTML:'';
+  const tmp=document.createElement('div');tmp.innerHTML=html;full=tmp.textContent;
+  const toNpc=(t)=>{M.dataset.tb='npc';O.style.display='none';Q.style.display='none';tx.style.display='';nx.style.display='';ptI.src=npcPt;nm.textContent=npcNm;full=t;let n=0;clearInterval(typing);
+    typing=setInterval(()=>{n++;tx.textContent=full.slice(0,n);if(n%3===1)try{sfx('click')}catch(e){};if(n>=full.length){clearInterval(typing);typing=null}},30);nx.focus&&0};
+  const toMe=()=>{if(typing){clearInterval(typing);typing=null;tx.textContent=full;return}M.dataset.tb='me';tx.style.display='none';nx.style.display='none';O.style.display='';Q.style.display='';
+    ptI.src=mePortrait('p');nm.textContent=`${curPY()} 年的你`;const f=[...O.querySelectorAll('.tOpt:not(:disabled)')];O.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));if(f[0])f[0].classList.add('sel');try{sfx('pop')}catch(e){}};
+  nx.onclick=toMe;w.querySelector('.nsB').addEventListener('click',e=>{if(M.dataset.tb==='npc'&&!e.target.closest('.tOpt'))toMe()});
+  /* 聊家常：原本會直接改 .say 的內容 → 改成回到 NPC 說話 */
+  new MutationObserver(()=>{const t=tx.textContent;if(M.dataset.tb==='me'&&tx.innerHTML&&t!==full){const s=t;tx.textContent='';toNpc(s)}}).observe(tx,{childList:true,characterData:true,subtree:true});
+  toNpc(full);M._tb27={toMe}}
+{const _ro=renderOppModal;renderOppModal=function(){_ro.apply(this,arguments);try{const M=$('pxOpp');M.classList.remove('tb27on');if(M&&M.querySelector('.talkBox'))tb27Build(M)}catch(e){console.warn(e)}}}
+addEventListener('keydown',e=>{const M=$('pxOpp');if(!M||!M.classList.contains('tb27on')||!M.classList.contains('on'))return;if(document.querySelector('#f15.on')||STORY.on)return;
+  const k=e.key;const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  if(M.dataset.tb==='npc'){if(['e','E',' ','Enter'].includes(k)){stop();if(!e.repeat&&M._tb27)M._tb27.toMe()}else if(['w','a','s','d','W','A','S','D','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))stop();return}
+  const f=[...M.querySelectorAll('.tbOps .tOpt:not(:disabled)')];if(!f.length)return;let i=f.findIndex(b=>b.classList.contains('sel'));
+  if(['w','W','ArrowUp'].includes(k)){stop();i=(i-1+f.length)%f.length}else if(['s','S','ArrowDown'].includes(k)){stop();i=(i+1)%f.length}
+  else if(['e','E',' ','Enter'].includes(k)){stop();if(!e.repeat&&f[Math.max(0,i)])f[Math.max(0,i)].click();return}else if(['a','d','A','D','ArrowLeft','ArrowRight'].includes(k)){stop();return}else return;
+  f.forEach((b,j)=>b.classList.toggle('sel',j===i));try{sfx('pop')}catch(er){}},true);
+
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
 </script>
