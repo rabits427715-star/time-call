@@ -6521,6 +6521,8 @@ function load27(i){if(i==null){return sv27Open('load',j=>load27(j))}const d=sv27
   try{$('lobby').style.display='none'}catch(e){}lastSig='';onState(null);setTimeout(()=>{try{toast(`<b>讀檔完成</b>　第 ${S.year} 年・${S.half==='past'?curPY()+' 過去':curFY()+' 未來'}`,2400)}catch(e){}},800)})()}
 {const _n=nbIsOpen;nbIsOpen=function(){return !!$('sv27')||_n.apply(this,arguments)}}
 {const _gl2=gpLayer;gpLayer=function(){const s=$('sv27');if(s)return s;return _gl2()}}
+/* 過去地圖上的外來種巢穴（洞口）不畫出來；靠近時一樣會有「放陷阱籠」的提示 */
+setInterval(()=>{try{if(typeof PX!=='undefined'&&PX&&PX.burrow!==NOIMG18)PX.burrow=NOIMG18}catch(e){}},500);
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
