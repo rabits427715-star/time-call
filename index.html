@@ -3050,6 +3050,7 @@ function futureObjects(){const F=FART,L=[];
     else if(o.k==='house')img=[F.fh0,F.fh1,F.fshop,F.fh0][o.v||0];else if(o.k==='hall')img=F.fhall;
     else if(o.k==='bush')img=(o.x+o.y)%2?F.fbush0:F.fbush1;else if(o.k==='rock')img=(o.x+o.y)%2?F.frocks:F.frock;
     else if(o.k==='sign'){if(o.hab<S.act)img=F.fsign}
+    else if(o.k==='deco'&&futHide19(o)){}
     else if(o.k==='deco'&&(S.chopped||[]).includes(o.id)){img=(o.x+o.y)%2?F.fdead0:F.fdead1}
     else if(o.k==='deco'){img=DECOF(o.img);dx=(o.dx||0)+(o.jx||0);if(o.flat)L.push({x:o.x*TS+TS/2+dx,y:(o.y-2)*TS,img});if(o.flat)img=null}
     if(img)L.push({x:o.x*TS+TS/2+dx,y:(o.y+1)*TS,img})});
@@ -3063,7 +3064,7 @@ function futureObjects(){const F=FART,L=[];
   S.ev.forEach((ev,sp)=>{if(sp>=S.act)return;ev.forEach(e=>{if(e.k==='x'&&e.mx!=null)L.push({x:e.mx*TS+TS/2,y:(e.my+1)*TS,img:F[e.prop]||F.fruin})})});
   L.push({x:FM.booth.x*TS+TS/2,y:(FM.booth.y+1)*TS,img:hs14('booth')||F.fbooth,glow:'#FF5B60'});L.push({x:FM.angel.x*TS+TS/2,y:(FM.angel.y+1)*TS,img:F.fangel,glow:'#C9B8FF'});
   return L}
-const fBlocked=(px,py)=>{const tx=Math.floor(px/TS),ty=Math.floor(py/TS);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;if(PM.blk[ty][tx]&&!passTree(tx,ty,1))return true;
+const fBlocked=(px,py)=>{const tx=Math.floor(px/TS),ty=Math.floor(py/TS);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;if(nbLock19(tx,ty))return true;if(fRock19(tx,ty))return true;if(PM.blk[ty][tx]&&!passTree(tx,ty,1)&&!fInv19(tx,ty))return true;
   if((S.planted||[]).some(p=>p.grown&&!p.cut&&p.x===tx&&p.y===ty))return true;
   if((tx===FM.booth.x&&ty===FM.booth.y)||(tx===FM.angel.x&&ty===FM.angel.y))return true;return false};
 
@@ -3802,12 +3803,15 @@ function gpMerge(){const ps=gpPads().filter(p=>p&&p.connected&&p.buttons&&p.butt
     if(p.mapping!=='standard'&&p.axes.length>9){const h=p.axes[9];if(h>=-1.05&&h<=1.05&&Math.abs(h)>.01||h===-1){const k=Math.round((h+1)*3.5);// 0上 1右上 2右 3右下 4下 5左下 6左 7左上
         if([7,0,1].includes(k))buttons[12].pressed=true;if([3,4,5].includes(k))buttons[13].pressed=true;if([5,6,7].includes(k))buttons[14].pressed=true;if([1,2,3].includes(k))buttons[15].pressed=true}}});
   return{id:ps.map(p=>p.id).join(' + '),buttons,axes:[ax,ay,rx,ry]}}
-function gpPoll(){try{gpPoll2()}catch(e){GP.err=String(e)}requestAnimationFrame(gpPoll)}
+function gpPoll(){if(performance.now()-(GP.lastPoll||0)>6){GP.lastPoll=performance.now();try{gpPoll2()}catch(e){GP.err=String(e);try{GP.prev=[]}catch(_){}}}requestAnimationFrame(gpPoll)}
+/* 快速點按不漏接：每 8ms 記下「按過」；畫面卡頓或 rAF 被節流時，改由計時器代跑 */
+GP.latch={};setInterval(()=>{try{gpPads().forEach(p=>{if(!p||!p.connected||!p.buttons)return;p.buttons.forEach((b,i)=>{if(b&&(b.pressed||b.value>.5))GP.latch[i]=1})})}catch(e){}},8);
+setInterval(()=>{if(performance.now()-(GP.lastPoll||0)>50){GP.lastPoll=performance.now();try{gpPoll2()}catch(e){GP.err=String(e)}}},25);
 function gpPoll2(){let layer=null;try{layer=gpLayer();gpLayerTick(layer)}catch(e){}
   const pad=gpMerge();
   if(!pad){if(GP.on){GP.on=false;gpReleaseAll()}return}
   if(!GP.on){GP.on=true;GP.name=pad.id;try{toast(`<div style="font-size:15px;color:#4E6851;font-weight:900">🎮 已連接手把</div><div style="font-size:19px;font-weight:900">左搖桿移動・十字鍵 ◀▶ 切換 1/2/3・A 互動・START 完成</div><div style="font-size:14px">按 SELECT 看全部按鍵</div>`,2600)}catch(e){}}
-  const B=i=>!!(pad.buttons[i]&&(pad.buttons[i].pressed||pad.buttons[i].value>.5));const was=i=>!!GP.prev[i];const tap=i=>B(i)&&!was(i);
+  const LT=GP.latch||{};GP.latch={};const B=i=>!!(LT[i]||pad.buttons[i]&&(pad.buttons[i].pressed||pad.buttons[i].value>.5));const was=i=>!!GP.prev[i];const tap=i=>B(i)&&!was(i);
   const ax=pad.axes[0]||0,ay=pad.axes[1]||0;const dz=.42;
   const L=B(14)||ax<-dz,R=B(15)||ax>dz,U=B(12)||ay<-dz,D=B(13)||ay>dz;
   const sL=ax<-dz,sR=ax>dz,sU=ay<-dz,sD=ay>dz;   // 地圖上只用左搖桿移動，十字鍵拿來切換
@@ -4598,6 +4602,7 @@ function story(lines,done){const V=$(S.half==='future'?'fxView':'pxView')||docum
   const next=()=>{if(typing){clearInterval(typing);typing=null;el.querySelector('.stTx').textContent=full;return}i++;if(i<lines.length)return show();end()};
   const end=()=>{clearInterval(typing);window.removeEventListener('keydown',key,true);el.remove();STORY.on=false;KEYS['e']=false;KEYS[' ']=false;if(FM)FM.btn=false;lastSig='';onState(null);done&&done()};
   const key=e=>{if(['e','E',' ','Enter'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)next()}else if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation()}};
+  STORY.kill=()=>{clearInterval(typing);window.removeEventListener('keydown',key,true);el.remove();STORY.on=false;STORY.kill=null;KEYS['e']=false;KEYS[' ']=false;lastSig='';onState(null)};
   window.addEventListener('keydown',key,true);el.onclick=next;sfx('pop');show()}
 
 /* ---------- 第 1 年：地上的筆記本 ---------- */
@@ -4643,7 +4648,7 @@ const TUT_HINT={f_move:'用 WASD／左搖桿四處走走',f_book:'那邊好像�
 function tutHint(){const V=$(S.half==='future'?'fxView':'pxView');document.querySelectorAll('.tutHint').forEach(e=>{if(e.parentNode!==V)e.remove()});if(!V)return;
   let el=V.querySelector('.tutHint');const t=tutActive()?(S.tut==='f_scan2'?`死因線索 ${bestCause().n}／${bestCause().need}：同一個死因的線索要找齊，才能打電話`:TUT_HINT[S.tut]):'';if(!t){el&&el.remove();return}
   if(!el){el=document.createElement('div');el.className='tutHint';V.appendChild(el)}
-  el.innerHTML=`<span class="th">教學</span><b>${t}</b><button class="ghost" id="tutSkip2">跳過教學</button>`;$('tutSkip2').onclick=()=>{S.tut='done';S.nbFound=1;tutClasses();tutHint();lastSig='';onState(null)}}
+  el.innerHTML=`<span class="th">教學</span><b>${t}</b><button class="ghost" id="tutSkip2">跳過教學</button>`;$('tutSkip2').onclick=()=>{S.tut='done';S.nbFound=1;S.tutOn=false;try{STORY.kill&&STORY.kill()}catch(e){}try{const h=$('hud19');if(h)h.__end()}catch(e){}tutClasses();tutHint();lastSig='';onState(null)}}
 const TUT_ENTER={
   f_move:()=>{S.tutP0={x:FM.p.x,y:FM.p.y};story([['me','「……先把那本筆記本撿起來看看吧。」'],['*','（WASD／左搖桿：移動）']])},
   f_scan:()=>{UI.band='heat';story([['me','「這裡好像有什麼……」'],['*','（按 1 切到「熱像」波段，靠近發亮的地方，按住 E 顯影）']])},
@@ -5814,20 +5819,32 @@ setInterval(()=>{if(!skip19())return;
  const _st=story;story=function(l,d){if(skip19()&&Array.isArray(l)&&l.some(x=>x&&TUT19.test(String(x[1]||''))&&!/殘影石像/.test(String(x[1]||'')))&&!l.some(x=>/殘影石像|女神|萬獸/.test(String(x[1]||'')))){d&&setTimeout(d,0);return}return _st.apply(this,arguments)}}
 
 /* ---------- 2. 按鍵提示：接手把只顯示手把、沒接只顯示鍵盤 ---------- */
-const TXT19=[[/E／A／點一下/g,'E／點一下','Ⓐ／點一下'],[/E／A：/g,'E：','Ⓐ：'],[/WASD／左搖桿/g,'WASD','左搖桿'],[/WASD／方向鍵、左下搖桿，或點地圖/g,'WASD／方向鍵，或點地圖','左搖桿'],[/WASD／方向鍵、搖桿，或點地圖/g,'WASD／方向鍵，或點地圖','左搖桿']];
-function txt19(){const gp=document.body.classList.contains('gpOn');const root=$('stage')||document.body;
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.__o19&&n.nodeValue!==n.__v19){n.__o19=null}const o=n.__o19||n.nodeValue;if(!n.__o19&&!/E／A|搖桿/.test(o))continue;
-    if(n.parentElement&&n.parentElement.closest('#gpDiag,.cvHow,#keyHelp,.kHelp'))continue;
-    if(!n.__o19)n.__o19=o;let t=n.__o19;TXT19.forEach(([re,kb,g])=>{t=t.replace(re,gp?g:kb)});if(n.nodeValue!==t){n.nodeValue=t;n.__v19=t}}
-  // 手把提示：沒接手把時全部收起來
-  document.querySelectorAll('.gpOnly19').forEach(el=>el.style.display=gp?'':'none')}
-setInterval(txt19,250);
+/* 每條規則：[正則, 鍵盤時換成（null=保留原文）, 手柄時換成] */
+const TXT19=[
+ [/E／A／點一下/g,'E／點一下','Ⓐ／點一下'],[/E／A：/g,'E：','Ⓐ：'],[/E／A/g,'E','Ⓐ'],
+ [/WASD／方向鍵、左下搖桿，或點地圖/g,'WASD／方向鍵，或點地圖','左搖桿'],[/WASD／方向鍵、搖桿，或點地圖/g,'WASD／方向鍵，或點地圖','左搖桿'],[/WASD／左搖桿/g,'WASD','左搖桿'],[/WASD／方向鍵/g,null,'左搖桿'],[/WASD/g,null,'左搖桿'],
+ [/按 E／空白鍵/g,null,'按 Ⓐ'],[/空白鍵／E/g,null,'Ⓐ'],[/按住 E/g,null,'按住 Ⓐ'],[/按 E/g,null,'按 Ⓐ'],[/(^|[\s（(：])E：/g,null,'$1Ⓐ：'],[/(^|[\s　])E 互動/g,null,'$1Ⓐ 互動'],
+ [/按 1／2／3 或 Q/g,null,'撥右搖桿'],[/按 1／2／3/g,null,'撥右搖桿 ◀▶'],[/1／2／3・Q|1\/2\/3・Q/g,null,'右搖桿'],[/〔按 3〕/g,null,'〔撥右搖桿切到第 3 格〕'],[/按 ([123])/g,null,'撥右搖桿到第 $1 格'],
+ [/按 J /g,null,'按 SELECT '],[/J 換任務/g,null,'SELECT 換任務'],[/J 打開手帳/g,null,'SELECT 打開手帳'],
+ [/Enter×2|Enter ×2/g,null,'START×2'],[/（Enter）/g,null,'（Ⓐ）'],[/再按一次 Enter/g,null,'再按一次 START'],[/Enter／/g,null,'Ⓐ／'],
+ [/←／→ 換書籤・Esc 闔上/g,null,'十字鍵選書籤・Ⓑ 闔上'],[/Esc/g,null,'Ⓑ'],[/Tab 物種/g,null,'LB／RB 物種'],[/M 地圖/g,null,'Ⓨ 地圖'],[/H 按鍵說明/g,null,'SELECT 手帳']];
+const gp19=()=>document.body.classList.contains('gpOn');
+function conv19(t,gp){if(gp==null)gp=gp19();t=String(t);TXT19.forEach(([re,kb,g])=>{if(gp)t=t.replace(re,g);else if(kb!=null)t=t.replace(re,kb)});return t}
+const SKIP19='#gpDiag,.cvHow,#keyHelp,.kHelp,.stTx,script,style,.pxKeys,.pxKeysGP,#gpHint';
+function txt19(){const gp=gp19();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){if(n.__o19&&n.nodeValue!==n.__v19)n.__o19=null;const o=n.__o19||n.nodeValue;
+    if(!n.__o19&&!/E／A|搖桿|WASD|按 [EJ123]|按住 E|E：|E 互動|Enter|Esc|Tab 物種|M 地圖|H 按鍵|J 換任務|J 打開|1／2／3|1\/2\/3|空白鍵／E/.test(o))continue;
+    const pe=n.parentElement;if(!pe||pe.closest(SKIP19))continue;
+    if(!n.__o19)n.__o19=o;const t=conv19(n.__o19,gp);if(n.nodeValue!==t){n.nodeValue=t}n.__v19=n.nodeValue}}
+/* 劇情對話：顯示前就換好（打字效果不會閃） */
+{const _st3=story;story=function(l,d){if(Array.isArray(l))l=l.map(x=>Array.isArray(x)?[x[0],conv19(x[1])].concat(x.slice(2)):x);return _st3.call(this,l,d)}}
+setInterval(txt19,150);
 {const st=document.createElement('style');st.textContent=`
 #game .pxKeys,#game .pxKeysGP{max-width:calc(50% - 270px)!important;white-space:normal!important;font-size:12px!important;line-height:1.7!important;padding:3px 10px!important;bottom:18px!important}
 #game .pxKeysGP{max-width:calc(50% - 340px)!important}
 #game .pxKeysGP .gb{width:19px;height:19px;min-width:19px;font-size:11px;border-width:1.5px;box-shadow:0 1px 0 #1F1E1C}
 #game .pxKeysGP .gb.wide{width:auto;min-width:22px;padding:0 4px;font-size:10px;border-radius:5px!important}
-body.gpOn #game .pxKeys,body.coarse19:not(.gpOn) #game .pxKeys{display:none!important}
+body.gpOn #stage kbd:not(#keyHelp kbd):not(.gpKeep),body.gpOn #game .pxKeys,body.coarse19:not(.gpOn) #game .pxKeys{display:none!important}
 body:not(.gpOn) #game .pxKeysGP,body:not(.gpOn) .gpHint,body:not(.gpOn) .gbx,body:not(.gpOn) .gpLbl{display:none!important}
 /* 電話確認框 */
 .b19Cf{position:absolute;inset:0;z-index:40;background:rgba(10,12,16,.62);display:flex;align-items:center;justify-content:center}
@@ -5879,6 +5896,132 @@ function lp19(el,e,LW){const r=el.getBoundingClientRect();
 /* 防止雙擊、雙指縮放把畫面放大 */
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('dblclick',e=>{if(touch19())e.preventDefault()},{passive:false});
+
+/* ---------- 4. 教學：一定要先撿起筆記本才能到處走 ---------- */
+let NBL19=0;
+function nbLock19(tx,ty){try{if(!S||S.year!==1||S.half!=='future'||S.nbFound||S.tutOn===false)return false;const q=introPos();if(!q)return false;
+  if(Math.hypot(tx-q.x,ty-q.y)<=4.5)return false;
+  const now=performance.now();if(now-NBL19>2600){NBL19=now;try{toast(conv19('<b>先把地上發光的筆記本撿起來吧</b><br><small>走到筆記本旁邊按 E</small>'),2200)}catch(e){}}return true}catch(e){return false}}
+
+/* ---------- 5. 教學：第一次找齊死因後，說明上方資訊列 ---------- */
+function rect19(el){const st=$('stage'),r=el.getBoundingClientRect();const a=lp19(st,{clientX:r.left,clientY:r.top},1920),b=lp19(st,{clientX:r.right,clientY:r.bottom},1920);
+  return{x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])}}
+function barItem19(lbl){const L=[...document.querySelectorAll('#bar .lbl')].find(e=>e.textContent.includes(lbl));return L?L.parentElement:null}
+function hudTour19(done){if($('hud19'))return;STORY.on=true;
+  const steps=[
+    [()=>document.querySelector('#bar .phase'),'你是誰','你同時是兩個人：<b>未來的你</b>在廢墟調查物種滅絕的死因；<b>過去的你</b>在五十年前的村子裡行動，改變結局。'],
+    [()=>barItem19('年份'),'年份','一共 <b>6 年</b>。每一年：先在未來找線索、打電話給過去 → 回到過去行動 → 看時光日報結算。'],
+    [()=>document.querySelector('#bar .timerBox'),'時間','未來和過去各有 <b>5 分鐘</b>。看東西、對話、蓋章的時候，時間會暫停。'],
+    [()=>document.querySelector('#bar .gCenter')||document.querySelector('#bar [class*=gauge]'),'介入值','在過去改變得太多、太急，介入值就會升高。<b>滿 100</b>，或<b>連續 2 年在 75% 以上</b>，萬獸之王會降臨，遊戲結束。<br>但完全不做事，生態也會崩得更快。'],
+    [()=>barItem19('脫離極危'),'脫離極危','這就是目標：<b>6 年內讓 3 種極危（CR）物種脫離極危</b>。'],
+    [()=>document.querySelector('#fxView .nbHud .nbBtn')||document.querySelector('.nbBtn'),'你在玩什麼','用未來找到的死因線索，打電話告訴過去的自己；過去的你照著筆記本去砍樹、種樹、抓外來種、到區公所蓋章，讓這些動物活下來。<br>現在，先去<b>電話亭</b>把這條死因打回過去吧！']];
+  const st=$('stage');const o=document.createElement('div');o.id='hud19';o.innerHTML='<div class="h19Hole"></div><div class="h19Box"><small class="h19N"></small><b class="h19T"></b><div class="h19X"></div><div class="h19C"></div></div>';st.appendChild(o);
+  let i=0;const hole=o.querySelector('.h19Hole'),box=o.querySelector('.h19Box');
+  const show=()=>{const [f,t,x]=steps[i];const el=f();o.querySelector('.h19N').textContent=`${i+1} / ${steps.length}`;o.querySelector('.h19T').textContent=t;o.querySelector('.h19X').innerHTML=x;
+    o.querySelector('.h19C').textContent=conv19(i<steps.length-1?'E／A／點一下 繼續':'E／A／點一下 開始');sfx('pop');
+    if(el){const r=rect19(el),p=8;Object.assign(hole.style,{display:'block',left:r.x-p+'px',top:r.y-p+'px',width:r.w+p*2+'px',height:r.h+p*2+'px'});
+      const bx=Math.max(30,Math.min(1920-650,r.x+r.w/2-310));const by=r.y+r.h+40>760?Math.max(120,r.y-300):r.y+r.h+34;Object.assign(box.style,{left:bx+'px',top:by+'px'})}
+    else{hole.style.display='none';Object.assign(box.style,{left:'635px',top:'380px'})}};
+  const end=()=>{window.removeEventListener('keydown',key,true);o.remove();STORY.on=false;KEYS['e']=false;KEYS[' ']=false;lastSig='';onState(null);done&&done()};o.__end=()=>{window.removeEventListener('keydown',key,true);o.remove();STORY.on=false};
+  const next=()=>{i++;if(i<steps.length)show();else end()};
+  const key=e=>{if(['e','E',' ','Enter'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)next()}else if(/^(w|a|s|d|Arrow.*|Tab|q|m|j|[123])$/i.test(e.key)){e.preventDefault();e.stopImmediatePropagation()}};
+  window.addEventListener('keydown',key,true);o.onclick=next;show()}
+{const _stt=setTut;setTut=function(step){if(step==='f_call'&&!S.hud19&&S.tutOn!==false){S.hud19=1;STORY.on=true;const go=()=>{try{STORY.kill&&STORY.kill()}catch(e){}hudTour19(()=>_stt.call(this,step))};
+    const w=setInterval(()=>{if($('storyBox')||nbIsOpen()||document.querySelector('#f15.on'))return;clearInterval(w);go()},150);return}return _stt.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=`
+#hud19{position:absolute;inset:0;z-index:8000;cursor:pointer;font-family:"Cubic11","Cubic11","Noto Sans TC",sans-serif}
+#hud19 .h19Hole{position:absolute;border:4px solid #FFD84D;box-shadow:0 0 0 4000px rgba(12,10,14,.66),0 0 0 8px rgba(255,216,77,.35);pointer-events:none;animation:h19p 1s steps(2) infinite}
+@keyframes h19p{50%{border-color:#FFF3B0}}
+#hud19 .h19Box{position:absolute;width:620px;background:#F3E6C4;color:#2A1A10;border:5px solid #1F1E1C;box-shadow:10px 10px 0 rgba(0,0,0,.5);padding:18px 24px 14px}
+#hud19 .h19N{display:block;font-size:15px;color:#8C6B4A;letter-spacing:2px}
+#hud19 .h19T{display:block;font-size:30px;color:#8C2A1E;margin:2px 0 8px}
+#hud19 .h19X{font-size:21px;line-height:1.6}#hud19 .h19X b{color:#B83A2D}
+#hud19 .h19C{text-align:right;font-size:15px;color:#6B4C2E;margin-top:10px}`;document.head.appendChild(st)}
+
+/* ---------- 6. 未來棲地：沒有畫出來的東西不擋路、棲地不放郵筒、石頭不能穿過去 ---------- */
+function futHide19(o){if(o.k!=='deco'||o.img!=='mail')return false;if(o.fh19==null)o.fh19=(PM.hab||[]).some(h=>Math.abs(h.x-o.x)<=9&&Math.abs(h.y-o.y)<=7)?1:0;return !!o.fh19}
+let FINV19=null,FINVK19='';
+function fInv19(tx,ty){const key=(FM&&FM.key)+'|'+S.act;if(FINVK19!==key){FINVK19=key;FINV19=new Uint8Array(MW*MH);
+    const by={};PM.objs.forEach(o=>{(by[o.y*MW+o.x]=by[o.y*MW+o.x]||[]).push(o)});
+    for(const k in by){const os=by[k];const vis=os.some(o=>{if(o.k==='tree'||o.k==='pine'||o.k==='house'||o.k==='hall'||o.k==='bush'||o.k==='rock')return true;
+        if(o.k==='sign')return o.hab<S.act;if(o.k==='deco'){if(futHide19(o))return false;if((S.chopped||[]).includes(o.id))return true;if(o.flat)return false;let im=null;try{im=DECOF(o.img)}catch(e){}return !!im}return true});
+      if(!vis)FINV19[k]=1}}
+  return FINV19[ty*MW+tx]===1}
+let FRK19=null,FRKK19='';
+function fRock19(tx,ty){if(!FRK19||FRKK19==='busy')return FRK19?FRK19.has(ty*MW+tx):false;return FRK19.has(ty*MW+tx)}
+function fRockBuild19(){if(!S||!PM||!PM.hab||!FM||!FM.p)return;let st='';try{st=PM.hab.map((h,i)=>i<S.act&&h.zone==='rock'?habState18(i):'-').join('')}catch(e){return}
+  const key=FM.key+'|'+S.act+'|'+st;if(FRKK19===key)return;FRKK19='busy';FRK19=new Set();
+  const cand=[];PM.hab.forEach((h,i)=>{if(i>=S.act||h.zone!=='rock')return;const s=habState18(i);rockSpots18(h,i).forEach((p,k)=>{const it=RKSET18[k];if(it&&k<6&&it[1]<=s)cand.push(p.y*MW+p.x)})});
+  const sx=Math.floor(FM.p.x/TS),sy=Math.floor(FM.p.y/TS);
+  const reach=()=>{const seen=new Uint8Array(MW*MH),q=[sy*MW+sx];seen[q[0]]=1;let n=0;while(q.length){const k=q.pop();n++;const x=k%MW,y=(k/MW)|0;
+      for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b;if(X<0||Y<0||X>=MW||Y>=MH)continue;const m=Y*MW+X;if(seen[m])continue;if(fBlocked(X*TS+TS/2,Y*TS+TS/2))continue;seen[m]=1;q.push(m)}}return n};
+  let base=reach();cand.forEach(k=>{FRK19.add(k);const n=reach();if(n>=base-1)base=n;else FRK19.delete(k)});FRKK19=key}
+setInterval(()=>{try{if(S&&S.half==='future'&&S.phase==='year')fRockBuild19()}catch(e){}},700);
+
+/* ---------- 7. 外來種籠子：一隻一籠，直接記在動物身上，不會算丟 ---------- */
+invWatch=function(){if(!S||S.half!=='past')return;let add=0;(S.critters||[]).forEach(c=>{if(!c.got){c.cnt19=false;return}if(c.cnt19)return;if(c.picked||!c.cageAt){c.cnt19=true;add++}});
+  if(add){S.cages=(S.cages||0)+add;S.cageFlash18=Date.now();
+    try{toast(`<div style="font-size:20px">籠子收進物品欄了（共 ${S.cages} 籠）</div><div style="font-size:17px">提去市集的「外來種收購站」換種子、木材，或用在地方法處理</div>`,2600)}catch(e){}
+    try{PM.floats.push({x:PM.p.x,y:PM.p.y-70,t:'外來種 +1 籠 → 物品欄',c:'#FFE9A8',life:1.8})}catch(e){}lastSig='';onState(null)}};
+{const _cp=cagePick18;cagePick18=function(tr){const has=(S.critters||[]).some(c=>c.got&&c.cageAt&&!c.picked);_cp.apply(this,arguments);
+  if(!has){S.cages=(S.cages||0)+1;S.cageFlash18=Date.now();lastSig='';onState(null)}else invWatch()}}
+{const _iy2=invYearEnd;invYearEnd=function(){_iy2.apply(this,arguments);(S.critters||[]).forEach(c=>{c.cnt19=!!c.got})}}
+/* 第一次啟動：已經抓到、收好的動物不要重複算 */
+setTimeout(()=>{try{(S&&S.critters||[]).forEach(c=>{if(c.got&&(c.picked||!c.cageAt))c.cnt19=true})}catch(e){}},0);
+
+/* ---------- 8. 地圖上的名字牌：疊在一起時自動往上錯開 ---------- */
+let LBL19={f:0,L:[]};(function lf(){LBL19.f++;requestAnimationFrame(lf)})();
+{const _pl=plate18;plate18=function(c,t,cx,top,era,fs){try{if(LBL19.cf!==LBL19.f||LBL19.cv!==c){LBL19.cf=LBL19.f;LBL19.cv=c;LBL19.L=[]}
+    c.save();c.font=`900 ${fs||16}px "Cubic11","Cubic11","Noto Sans TC",sans-serif`;const w=c.measureText(t).width+26;c.restore();const H=(fs||16)+18;let X=cx-w/2,Y=top;
+    for(let n=0;n<6;n++){const hit=LBL19.L.find(r=>X<r.x+r.w+4&&X+w+4>r.x&&Y<r.y+r.h+2&&Y+H+2>r.y);if(!hit)break;Y=hit.y-H-3}
+    LBL19.L.push({x:X,y:Y,w,h:H});top=Y}catch(e){}return _pl.call(this,c,t,cx,top,era,fs)}}
+{const _pi=pill;pill=function(x,tx,ty,text,col,now){try{if(LBL19.cf!==LBL19.f||LBL19.cv!==x){LBL19.cf=LBL19.f;LBL19.cv=x;LBL19.L=[]}
+    x.save();x.font='900 16px "Cubic11","Noto Sans TC",sans-serif';const w=x.measureText(text).width+52;x.restore();const X=Math.max(8,Math.min(PVW-w-8,tx-w/2));
+    for(let n=0;n<6;n++){const hit=LBL19.L.find(r=>X<r.x+r.w+4&&X+w+4>r.x&&ty-32<r.y+r.h+2&&ty+10>r.y);if(!hit)break;ty=hit.y-14}
+    LBL19.L.push({x:X,y:ty-32,w,h:42})}catch(e){}return _pi.call(this,x,tx,ty,text,col,now)}}
+
+/* ---------- 9. 過去棲地：東西不要擠在一起（郵筒移開、任務點／伴手禮／垃圾互相保持距離） ---------- */
+function free19(x,y){return x>1&&y>2&&x<MW-2&&y<MH-2&&!PM.blk[y][x]&&reachOK(x,y)&&PM.g[y][x]!=='w'&&PM.g[y][x]!=='X'&&!PM.objs.some(o=>o.x===x&&o.y===y)}
+function spot19(o,taken,min,maxR){for(let r=1;r<=maxR;r++){const C=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;C.push([o.x+dx,o.y+dy])}
+    C.sort((a,b)=>Math.hypot(a[0]-o.x,a[1]-o.y)-Math.hypot(b[0]-o.x,b[1]-o.y));for(const [x,y] of C){if(!free19(x,y))continue;if(taken.some(t=>Math.hypot(t.x-x,t.y-y)<min))continue;return{x,y}}}return null}
+function anchors19(){const A=[];(PM.stamps||[]).forEach(q=>q&&A.push({x:q.x,y:q.y}));(PM.posts||[]).forEach(q=>A.push({x:q.x,y:q.y}));if(PM.hallPos)A.push({x:PM.hallPos.x,y:PM.hallPos.y});
+  try{const v=oppPlaces().vet;if(v)A.push({x:v.x,y:v.y})}catch(e){}if(FM&&FM.booth)A.push({x:FM.booth.x,y:FM.booth.y});return A}
+let SPR19='';
+function spread19(){if(!S||S.phase!=='year'||!PM||!PM.objs)return;
+  // 郵筒：離開棲地的告示牌（只做一次）
+  if(PM.mail19!==PM){PM.mail19=PM;const A=anchors19();PM.objs.forEach(o=>{if(o.k!=='deco'||o.img!=='mail')return;if(!A.some(a=>Math.hypot(a.x-o.x,a.y-o.y)<3.5))return;
+      const taken=A.concat(PM.objs.filter(q=>q!==o&&q.k==='deco'&&q.img==='mail'));const n=spot19(o,taken,4,7);if(n){PM.blk[o.y][o.x]=false;o.x=n.x;o.y=n.y;PM.blk[n.y][n.x]=true}})}
+  const key=S.year+'|'+S.half+'|'+((S.hot||[]).length)+'|'+((S.gifts||[]).length)+'|'+((S.opps||[]).length)+'|'+((S.trash||[]).length);if(SPR19===key)return;SPR19=key;
+  const taken=anchors19();const mv=(o,min)=>{if(!o||o.x==null)return;if(taken.some(t=>t!==o&&Math.hypot(t.x-o.x,t.y-o.y)<min)){const n=spot19(o,taken,min,6);if(n){o.x=n.x;o.y=n.y}}taken.push(o)};
+  // 未來線索點只在每年一開始（未來端）調整，之後就不動，才能和筆記本對得上
+  (S.hot||[]).forEach(h=>{if(S.half==='future'&&!h.mv19&&!S.clues.some(c=>c.sp===h.sp)){mv(h,2.5);h.mv19=1}else taken.push(h)});
+  (S.opps||[]).forEach(o=>{if(o.k==='patrol'||o.done){return}mv(o,2.5)});
+  (S.gifts||[]).forEach(g=>{if(!g.got)mv(g,2.2)});(S.trash||[]).forEach(t=>{if(!t.got)mv(t,1.8)})}
+setInterval(()=>{try{spread19()}catch(e){}},400);
+
+/* ---------- 10. 區公所／獸醫小屋：進門就說清楚要做什麼，並用箭頭指出來 ---------- */
+function roomGoals19(){const R=PM&&PM.room;if(!R)return null;
+  if(R.k==='hall'){const ev=S.event,doc=ev&&ev.done==null,rs=(S.opps||[]).find(o=>o.k==='reserve'&&!o.done);
+    return{t:'區公所',L:[[doc?'①':'✓',doc?'走到中間的<b>辦公桌</b>按 E，翻開今年的<b>開發案公文</b>，決定要不要蓋章同意':'今年的開發案公文已經處理完了',doc],
+      [rs?'②':'・',rs?'右邊的<b>櫃台</b>可以提案<b>劃設保護區</b>':'櫃台：有保護區提案時可以來這裡',!!rs],['・','左邊的村莊模型：看棲地在村子的哪裡',false]],
+      T:[doc?[8,2.3]:null,rs?[13,4.1]:null].filter(Boolean)}}
+  const carry=!!S.carry,need=(S.opps||[]).some(o=>o.k==='rescue'&&!o.done);
+  return{t:'獸醫小屋',L:[[carry?'①':'・',carry?'你抱著受傷的動物！走到中間的<b>診療台</b>按 E 放上去':'在野外找到<b>受傷的動物</b>（頭上有紅色十字），走過去按 E 抱起來',carry],
+    ['・',carry?'治好後牠會回到棲地，獸醫的好感度也會增加':need?'外面還有受傷的動物在等你':'今年目前沒有受傷的動物',false],['・','右下的圍欄：治好的動物會在這裡休養',false]],T:carry?[[8,3.6]]:[]}}
+setInterval(()=>{const V=$('pxView');if(!V)return;let el=V.querySelector('.room19');const g=(S&&S.half==='past'&&S.phase==='year')?roomGoals19():null;
+  if(!g){el&&el.remove();return}if(!el){el=document.createElement('div');el.className='room19';V.appendChild(el)}
+  const h=`<b class="r19T">在${g.t}可以做什麼</b>${g.L.map(([n,t,on])=>`<div class="r19L ${on?'on':''}"><i>${n}</i><span>${conv19(t)}</span></div>`).join('')}`;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}},300);
+{const _rl=roomLoop;roomLoop=function(now,dt,busy){const r=_rl.apply(this,arguments);try{if(!PM.room)return r;const g=roomGoals19();if(!g||!g.T.length)return r;
+    const x=$('pxCv').getContext('2d');const room=A10('room');const rw=room?room.width:800,rh=room?room.height:600;const ox=Math.round((PVW-rw*RZ)/2),oy=Math.round((PVH-rh*RZ)/2);
+    g.T.forEach(([cx,cy])=>{const sx=ox+(ROOM_META.fx+cx*TS)*RZ,sy=oy+(ROOM_META.fy+cy*TS)*RZ-150+Math.round(Math.sin(now/180)*8);
+      const P=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(sx+a*4),Math.round(sy+b*4),w*4,h*4)};x.save();
+      P(-4,-6,8,6,'#2A1A10');P(-7,0,14,2,'#2A1A10');P(-5,2,10,2,'#2A1A10');P(-3,4,6,2,'#2A1A10');P(-1,6,2,2,'#2A1A10');
+      P(-3,-5,6,6,'#FFD84D');P(-6,1,12,1,'#FFD84D');P(-4,2,8,2,'#FFD84D');P(-2,4,4,2,'#FFD84D');P(-3,-5,1,5,'#FFF3B0');x.restore()})}catch(e){}return r}}
+{const st=document.createElement('style');st.textContent=`
+.room19{position:absolute;left:24px;top:310px;width:330px;z-index:6;background:#F3E6C4;color:#2A1A10;border:4px solid #1F1E1C;box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:12px 14px;font-family:"Cubic11","Cubic11","Noto Sans TC",sans-serif;pointer-events:none}
+.room19 .r19T{display:block;font-size:19px;color:#8C2A1E;margin-bottom:6px}
+.room19 .r19L{display:flex;gap:8px;font-size:16px;line-height:1.5;margin:4px 0;opacity:.72}.room19 .r19L.on{opacity:1}
+.room19 .r19L i{font-style:normal;flex:none;width:20px;color:#B83A2D}.room19 .r19L b{color:#B83A2D}`;document.head.appendChild(st)}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
