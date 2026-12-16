@@ -2875,7 +2875,7 @@ function buildPastDOM(){$('pMain').innerHTML=`<div id="pxView" class="pxView"><c
   if(!PM.raf)PM.raf=requestAnimationFrame(pxLoop);
 }
 addEventListener('keydown',e=>{if(!S||myView()!=='past'||!PM)return;const k=nk(e);if(k==='e'||k===' '){e.preventDefault();PM.action&&PM.action()}if(['1','2','3'].includes(k)){UI.tool=+k-1;lastSig='';onState(null)}});
-const blocked=(px,py)=>{const tx=Math.floor(px/TS),ty=Math.floor(py/TS);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;if(PM.blk[ty][tx]&&!passTree(tx,ty))return true;
+const blocked=(px,py)=>{const tx=Math.floor(px/TS),ty=Math.floor(py/TS);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;if(S&&S.phase==='restored'&&PM.rblk25)return PM.rblk25[ty][tx];if(PM.blk[ty][tx]&&!passTree(tx,ty))return true;
   if((S.planted||[]).some(p=>p.grown&&p.x===tx&&p.y===ty))return true;return false};
 const treeAt0=(tx,ty)=>PM.objs.find(o=>(o.k==='tree'||o.k==='pine'||o.canopy||(o.k==='deco'&&['pine','wtree','fruit'].includes(o.img)))&&!o.edge&&o.x===tx&&o.y===ty&&!(S.chopped||[]).includes(o.id))||((S.planted||[]).find(p=>p.grown&&p.x===tx&&p.y===ty&&!p.cut)?{k:'tree',planted:true,x:tx,y:ty}:null);
 const treeAt=(tx,ty)=>treeAt0(tx,ty)||(PM.g[ty]&&PM.g[ty][tx]==='F'?[[1,0],[-1,0],[0,-1],[1,-1],[-1,-1]].map(([a,b])=>PM.objs.find(o=>o.canopy&&o.x===tx+a&&o.y===ty+b&&!(S.chopped||[]).includes(o.id))).find(Boolean)||null:null);
@@ -6207,6 +6207,20 @@ let EG25=null;
 {const _sd=showDraw;showDraw=function(){const r=_sd.apply(this,arguments);try{document.querySelectorAll('.sl15In b').forEach(b=>{const n=b.textContent.length;if(n>5)b.style.fontSize=Math.max(18,Math.round(34*5/n))+'px'})}catch(e){}return r}}
 /* 未來：房子旁的菜園變成荒廢的土 */
 {const _df=DECOF;DECOF=function(n){if(['cabbage','carrot','corn','wheat'].includes(n)&&ART3&&ART3.soil&&ART3.soil.width)return ART3.soil;return _df.apply(this,arguments)}}
+/* 結局地圖：依乾淨地面圖重算哪裡是路、水、懸崖，物件和碰撞跟著對齊 */
+let EGG25=null;
+function egGrid25(){if(EGG25)return EGG25;if(!EG25){EG25=new Image();EG25.src=A25.endGround}if(!EG25.complete||!EG25.naturalWidth)return null;
+  const c=document.createElement('canvas');c.width=MW;c.height=MH;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(EG25,0,0,MW,MH);const d=x.getImageData(0,0,MW,MH).data;
+  const G=[];for(let y=0;y<MH;y++){G.push([]);for(let i=0;i<MW;i++){const k=(y*MW+i)*4,r=d[k],g=d[k+1],b=d[k+2];const L=(r+g+b)/3;
+    G[y].push(b>r+35&&b>130?'w':(r>185&&g>160&&b<175&&r>g)?'R':L<105?'X':'g')}}
+  EGG25=G;return G}
+setTimeout(()=>{try{egGrid25()}catch(e){}},1500);
+{const _sr=showRestored19;showRestored19=function(){try{if(!PM.rblk25){const G=egGrid25();if(G){
+      PM.objs25=PM.objs;PM.blk25=PM.blk;
+      PM.objs=PM.objs.filter(o=>{const t=(G[o.y]||[])[o.x];if(!t)return true;if(o.k==='house'||o.k==='hall'||o.k==='sign'||o.img==='church'||o.img==='mill')return t!=='w';return t==='g'});
+      PM.rblk25=G.map((row,y)=>row.map((t,x)=>t==='w'||t==='X'||(t!=='R'&&PM.blk25[y][x]&&PM.objs.some(o=>Math.abs(o.x-x)<=1&&o.y===y))))}}}catch(e){}
+  return _sr.apply(this,arguments)}}
+{const _rd=rest19Done;rest19Done=function(){if(PM.objs25){PM.objs=PM.objs25;PM.blk=PM.blk25;PM.objs25=null;PM.rblk25=null}return _rd.apply(this,arguments)}}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
