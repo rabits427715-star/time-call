@@ -3577,7 +3577,7 @@ function oppArt(){if(PX.farmer)return;PX.farmer=buildPerson({hair:'#E9C46A',skin
 
 /* ---------- 過去端：繪製 ---------- */
 function oppDraw(L,now,dt,vis,p){oppArt();
-  (S.built||[]).forEach(b=>{const wx=b.x*TS+TS/2,wy=(b.y+1)*TS;if(!vis(wx,wy))return;if(b.k==='road'){xing27(L,b,'p');return}const im=b.k==='road'?I26('tunnel'):b.k==='sign'?I26('nboard'):b.k==='reserve'?I26('pawgate'):null;if(im)L.push({y:wy,img:im,x:wx});if(b.k==='reserve'){const f=I26('fencec');if(f)L.push({y:wy,img:f,x:wx+TS*2.4})}});
+  (S.built||[]).forEach(b=>{const wx=b.x*TS+TS/2,wy=(b.y+1)*TS;if(!vis(wx,wy))return;if(b.k==='road'){xing27(L,b,'p');return}const im=b.k==='road'?I26('tunnel'):b.k==='sign'?I26('nboard'):b.k==='reserve'?I26('pawgate'):null;if(im)L.push({y:wy,img:im,x:wx});});
   (S.nseed||[]).forEach(q=>{if(q.got)return;const wx=q.x*TS+TS/2,wy=(q.y+1)*TS;if(!vis(wx,wy))return;L.push({y:wy,x:wx,fn:(c,sx,sy)=>{c.save();c.globalAlpha=.6+.4*Math.sin(now/150);c.font='900 26px sans-serif';c.fillStyle='#9BE38A';c.fillText('✦',sx-10,sy-14);c.font='18px sans-serif';c.fillText('🌰',sx-9,sy+2);c.restore()}})});
   (S.opps||[]).forEach(op=>{if(op.done&&op.k!=='farmer'&&op.k!=='fisher')return;const wx=op.x*TS+TS/2,wy=(op.y+1)*TS;
     if(op.k==='patrol'){if(!op.done&&S.half==='past'&&!$('cut').classList.contains('on')){const d=Math.hypot(op.px-p.x,op.py-p.y);
@@ -6237,7 +6237,7 @@ setTimeout(()=>{try{Object.keys(A26).forEach(I26)}catch(e){}},300);
 /* 草原地面貼圖已拿掉 */
 
 /* 過去：每年要先跟嚮導聊過，才能離開村子、用路標 */
-function guideLock25(){try{return S&&S.half==='past'&&S.phase==='year'&&S.guideY!==S.year&&!PM.room&&(PM.npcs||[]).some(n=>n.i===0)}catch(e){return false}}
+function guideLock25(){try{return S&&S.half==='past'&&S.phase==='year'&&(S.year||1)<=1&&S.guideY!==S.year&&!PM.room&&(PM.npcs||[]).some(n=>n.i===0)}catch(e){return false}}
 function guideToast25(){if(S.guideTY===S.year)return;S.guideTY=S.year;try{toast('<b>先去廣場找嚮導聊聊吧</b>',2200)}catch(e){}}
 /* 棲地裝飾石頭縮小一點（仍用原圖的高解析版本） */
 {const _ai3=A18I;A18I=function(k,s){const i=_ai3(k,s);if(i&&/^r[ftp]_(rk\d|rmoss|rdome)$/.test(k))i.s=1.1;return i}}
@@ -6330,6 +6330,14 @@ body.win27 .np13 .npBox h4{color:#2F6A64!important;border-color:#3F8F86!importan
 body.win27 .np13 .npMast b{color:#2F6A64}`;document.head.appendChild(st)}
 {const _eg=endGame;endGame=function(kind){document.body.classList.toggle('win27',kind==='win');return _eg.apply(this,arguments)}}
 setInterval(()=>{try{if(!S||S.phase==='year'||S.phase==='lobby')document.body.classList.remove('win27')}catch(e){}},500);
+
+/* ===== 快捷地圖：地圖框不要被右邊清單撐高；圖釘不要跑出框；說明移到下方 ===== */
+{const st=document.createElement('style');st.textContent=`
+.trv13 .tvBody{align-items:center!important}
+.trv13 .tvMap{align-self:center!important;padding:44px 12px 50px!important}
+.trv13 .tvLeg{top:auto!important;bottom:8px!important;left:12px!important}
+.trv13 .tvPin{z-index:4}
+.trv13 .tvLeg{bottom:-38px!important}`;document.head.appendChild(st)}
 
 window.__S=()=>S;window.__PM=()=>PM;window.__UI=()=>UI;window.__G={act,reduce,toPast,soloYearEnd,afterSettle,view:()=>VIEW};window.__FM=()=>FM;window.__BGM=BGM;window.__GP=()=>GP;window.__SP=SP;window.__NB=NB;window.__nbToggle=nbToggle;window.__CH=new Proxy({},{get:(o,k)=>PW4[k]||PEL[k]||PNPC[k]});window.__W={chunk:chunkOf,oppReward,oppPlaces,oppTestAll,ensureHot,pmInit,pmYear};
 }
